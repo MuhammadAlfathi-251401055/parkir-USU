@@ -4,7 +4,6 @@
 
 Website dirancang untuk membantu pengunjung memperoleh informasi mengenai status ketersediaan parkir, khususnya dalam skenario kegiatan wisuda di USU.
 
-> **Catatan:** Proyek ini merupakan website simulasi untuk keperluan akademik dan demonstrasi, bukan aplikasi yang ditujukan untuk penggunaan publik. Data lokasi dan status parkir yang ditampilkan merupakan data contoh.
 
 ## Fitur Utama
 
