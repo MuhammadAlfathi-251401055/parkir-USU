@@ -1,4 +1,4 @@
-import { newId } from "./chat";
+import { newId } from "./id";
 import { jsonList, update, useStored } from "./store";
 
 export const ACTIVITY_KEY = "parking_activity";

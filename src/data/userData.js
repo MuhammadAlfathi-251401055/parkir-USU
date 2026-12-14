@@ -46,4 +46,12 @@ export const userData = [
     role: "officer",
     parkingId: 5,
   },
+  {
+    id: 7,
+    name: "Petugas 6",
+    username: "petugas6",
+    password: "petugas123",
+    role: "officer",
+    parkingId: 6,
+  },
 ];

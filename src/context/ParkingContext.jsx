@@ -11,9 +11,9 @@ import { validateParking, validateStatus } from "../utils/validate";
 const ParkingContext = createContext(null);
 
 const STORAGE_KEYS = {
-  parking: "parking_data_v2",
-  session: "parking_session_status",
-  history: "parking_history",
+  parking: "parking_data_v3",
+  session: "parking_session_status_v2",
+  history: "parking_history_v2",
 };
 
 const STORAGE_FULL = "Penyimpanan penuh atau diblokir. Perubahan tidak disimpan.";

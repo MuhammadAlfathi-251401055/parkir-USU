@@ -28,10 +28,6 @@ function AdminLayout() {
       path: "/admin/users",
     },
     {
-      label: "Pesan",
-      path: "/admin/messages",
-    },
-    {
       label: "Log",
       path: "/admin/activity",
     },

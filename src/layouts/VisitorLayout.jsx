@@ -24,10 +24,6 @@ function VisitorLayout() {
       path: "/recommend",
     },
     {
-      label: "Bantuan",
-      path: "/support",
-    },
-    {
       label: "Panduan",
       path: "/guide",
     },

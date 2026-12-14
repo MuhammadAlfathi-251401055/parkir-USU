@@ -20,10 +20,6 @@ function OfficerLayout() {
       end: true,
     },
     {
-      label: "Pesan",
-      path: "/officer/messages",
-    },
-    {
       label: "Keluar",
       exit: true,
       onClick: handleLogout,

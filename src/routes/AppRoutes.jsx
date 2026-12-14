@@ -16,7 +16,6 @@ import AccessGuide from "../pages/visitor/AccessGuide";
 import ParkingList from "../pages/visitor/ParkingList";
 import ParkingDetail from "../pages/visitor/ParkingDetail";
 import Recommendation from "../pages/visitor/Recommendation";
-import Support from "../pages/visitor/Support";
 import Privacy from "../pages/visitor/Privacy";
 
 // Dashboard Petugas dan Admin
@@ -24,9 +23,7 @@ import OfficerDashboard from "../pages/officer/OfficerDashboard";
 import AdminDashboard from "../pages/admin/AdminDashboard";
 import AdminParking from "../pages/admin/AdminParking";
 import AdminUsers from "../pages/admin/AdminUsers";
-import AdminMessages from "../pages/admin/AdminMessages";
 import AdminActivity from "../pages/admin/AdminActivity";
-import OfficerMessages from "../pages/officer/OfficerMessages";
 
 function AppRoutes() {
   return (
@@ -45,7 +42,6 @@ function AppRoutes() {
           <Route path="/parking" element={<ParkingList />} />
           <Route path="/parking/:id" element={<ParkingDetail />} />
           <Route path="/recommend" element={<Recommendation />} />
-          <Route path="/support" element={<Support />} />
           <Route path="/privacy" element={<Privacy />} />
         </Route>
 
@@ -55,7 +51,6 @@ function AppRoutes() {
         >
           <Route element={<OfficerLayout />}>
             <Route path="/officer/dashboard" element={<OfficerDashboard />} />
-            <Route path="/officer/messages" element={<OfficerMessages />} />
           </Route>
         </Route>
 
@@ -67,7 +62,6 @@ function AppRoutes() {
             <Route path="/admin/dashboard" element={<AdminDashboard />} />
             <Route path="/admin/parking" element={<AdminParking />} />
             <Route path="/admin/users" element={<AdminUsers />} />
-            <Route path="/admin/messages" element={<AdminMessages />} />
             <Route path="/admin/activity" element={<AdminActivity />} />
           </Route>
         </Route>
