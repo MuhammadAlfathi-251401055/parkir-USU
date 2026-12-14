@@ -1,33 +1,31 @@
-import { Link, useParams, Navigate } from "react-router-dom";
+import { useParams } from "react-router-dom";
+import BackLink from "../../components/BackLink";
 import { useParking } from "../../context/ParkingContext";
-import StatusBadge from "../../components/StatusBadge";
+import VehicleStatus from "../../components/VehicleStatus";
+import Distance from "../../components/Distance";
+import { embedUrl, mapsUrl } from "../../utils/geo";
 
 function ParkingDetail() {
   const { id } = useParams();
   const { parkingList } = useParking();
 
-  const parking = parkingList.find(
-    (item) => item.id === Number(id)
-  );
+  const parking = parkingList.find((item) => item.id === Number(id));
 
-  // Jika lokasi tidak ditemukan
+  // Lokasi tidak ditemukan
   if (!parking) {
     return (
-      <div className="rounded-xl border border-gray-200 bg-white p-6 text-center shadow-sm">
-        <h1 className="text-lg font-bold text-gray-900">
+      <div className="card text-center">
+        <h1 className="text-lg font-bold text-ink">
           Lokasi Tidak Ditemukan
         </h1>
 
-        <p className="mt-2 text-sm text-gray-500">
+        <p className="mt-2 text-sm text-muted">
           Lokasi parkir yang kamu cari tidak tersedia.
         </p>
 
-        <Link
-          to="/parking"
-          className="mt-4 inline-block rounded-lg bg-green-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-green-800"
-        >
-          Kembali ke Daftar Lokasi
-        </Link>
+        <div className="mt-4">
+          <BackLink to="/parking">Kembali ke Daftar Lokasi</BackLink>
+        </div>
       </div>
     );
   }
@@ -35,103 +33,74 @@ function ParkingDetail() {
   return (
     <div className="space-y-6">
       {/* Navigasi kembali */}
-      <Link
-        to="/parking"
-        className="inline-flex items-center gap-2 text-sm font-medium text-green-700 hover:text-green-800"
-      >
-        Kembali
-      </Link>
+      <BackLink to="/parking">Kembali ke Daftar Lokasi</BackLink>
 
       {/* Informasi lokasi */}
       <section>
-        <p className="text-2xl font-bold text-green-700">
-          Detail Lokasi Parkir
-        </p>
-        <h1></h1>
-        <h1 className="mt-1 text-l font-bold text-gray-900">
-          {parking.name}
-        </h1>
+        <h1 className="text-2xl font-bold text-brand">{parking.name}</h1>
 
-        <p className="mt-2 text-sm text-gray-500">
+        <p className="mt-2 text-sm text-muted">
           Informasi kondisi parkir dan akses menuju lokasi.
         </p>
       </section>
 
-      {/* Jarak dan waktu */}
-      <section className="grid grid-cols-2 gap-3">
-        <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-          <p className="text-sm text-gray-500">Jarak</p>
-          <p className="mt-2 text-2xl font-bold text-gray-900">
-            {parking.distance} m
-          </p>
-          <p className="mt-1 text-xs text-gray-500">
-            Dari titik acuan
-          </p>
-        </div>
+      {/* Jarak dan arah */}
+      <section className="card">
+        <p className="text-sm text-muted">Jarak garis lurus</p>
+        <p className="mt-2 text-lg font-bold text-ink">
+          <Distance parking={parking} />
+        </p>
+        <a
+          href={mapsUrl(parking)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="btn btn-primary mt-4 w-full sm:w-fit"
+        >
+          Arahkan via Google Maps
+        </a>
+      </section>
 
-        <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-          <p className="text-sm text-gray-500">Waktu Berjalan</p>
-          <p className="mt-2 text-2xl font-bold text-gray-900">
-            {parking.walkingTime} menit
-          </p>
-          <p className="mt-1 text-xs text-gray-500">
-            Perkiraan perjalanan
-          </p>
-        </div>
+      {/* Pratinjau lokasi */}
+      <section className="overflow-hidden rounded-lg border border-line">
+        <iframe
+          title={`Pratinjau satelit ${parking.name}`}
+          src={embedUrl(parking)}
+          className="block h-64 w-full border-0 sm:h-80"
+          loading="lazy"
+          referrerPolicy="no-referrer-when-downgrade"
+        />
       </section>
 
       {/* Status kendaraan */}
-      <section className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
-        <h2 className="text-lg font-bold text-gray-900">
-          Kondisi Parkir
-        </h2>
+      <section className="card">
+        <h2 className="text-lg font-bold text-ink">Kondisi Parkir</h2>
 
-        <p className="mt-1 text-sm text-gray-500">
+        <p className="mt-1 text-sm text-muted">
           Status kendaraan berdasarkan pembaruan petugas.
         </p>
 
-        <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div className="rounded-lg bg-gray-50 p-4">
-            <p className="mb-3 text-sm font-semibold text-gray-700">
-              Parkir Mobil
-            </p>
-            <StatusBadge status={parking.carStatus} />
-          </div>
-
-          <div className="rounded-lg bg-gray-50 p-4">
-            <p className="mb-3 text-sm font-semibold text-gray-700">
-              Parkir Motor
-            </p>
-            <StatusBadge status={parking.motorcycleStatus} />
-          </div>
+        <div className="mt-4">
+          <VehicleStatus parking={parking} />
         </div>
       </section>
 
       {/* Petunjuk akses */}
-      <section className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
-        <h2 className="text-lg font-bold text-gray-900">
-          Petunjuk Akses
-        </h2>
+      <section className="card">
+        <h2 className="text-lg font-bold text-ink">Petunjuk Akses</h2>
 
-        <p className="mt-3 text-sm leading-relaxed text-gray-600">
+        <p className="mt-3 text-sm leading-relaxed text-muted">
           {parking.notes || "Belum tersedia petunjuk akses untuk lokasi ini."}
         </p>
       </section>
 
       {/* Informasi pembaruan */}
-      <section className="rounded-xl border border-blue-200 bg-white p-4">
-        <h2 className="font-semibold text-blue-900">
-          Informasi Pembaruan
-        </h2>
+      <section className="rounded-lg border border-mist-dark bg-white p-4">
+        <h2 className="font-semibold text-ink">Informasi Pembaruan</h2>
 
-        <div className="mt-3 space-y-2 text-sm text-blue-800">
-          <p>
-            Petugas: {parking.officer || "Belum ditentukan"}
-          </p>
+        <div className="mt-3 space-y-2 text-sm text-ink">
+          <p>Pembaruan oleh: {parking.officer || "Belum ada"}</p>
 
-          <p>
-            Pembaruan terakhir: {parking.updatedAt || "Belum tersedia"}
-          </p>
+          <p>Pembaruan terakhir: {parking.updatedAt || "Belum tersedia"}</p>
         </div>
       </section>
     </div>

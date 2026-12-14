@@ -6,51 +6,46 @@ function Home() {
   const { parkingList } = useParking();
   const navigate = useNavigate();
 
-  const availableCar = parkingList.filter(
-    (parking) => parking.carStatus === "available"
+  const availableCar = parkingList.filter((parking) =>
+    ["empty", "available"].includes(parking.carStatus),
   ).length;
 
-  const availableMotorcycle = parkingList.filter(
-    (parking) => parking.motorcycleStatus === "available"
+  const availableMotorcycle = parkingList.filter((parking) =>
+    ["empty", "available"].includes(parking.motorcycleStatus),
   ).length;
 
   return (
     <div className="space-y-6">
       {/* Header */}
       <section>
-        <p className="text-2xl font-bold text-green-700">
-          Selamat Datang
-        </p>
+        <h1 className="text-2xl font-bold text-brand">Selamat Datang</h1>
 
-        <p className="mt-2 text-sm text-gray-500">
-          Temukan informasi lokasi dan kondisi parkir di sekitar
-          Auditorium USU.
+        <p className="mt-2 text-sm text-muted">
+          Temukan informasi lokasi dan kondisi parkir di sekitar Auditorium USU.
         </p>
       </section>
 
       {/* Ringkasan */}
       <section>
-        <h2 className="mb-3 text-lg font-bold text-gray-900">
+        <h2 className="mb-3 text-lg font-bold text-ink">
           Ringkasan Parkir
         </h2>
 
         <div className="grid grid-cols-2 gap-3">
-          <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-            <p className="text-sm text-gray-500">Mobil Tersedia</p>
-            <p className="mt-2 text-3xl font-bold text-green-700">
-              {availableCar}
-            </p>
-            <p className="mt-1 text-xs text-gray-500">
+          <div className="rounded-lg bg-sand p-4">
+            <p className="text-sm font-medium text-ink">Mobil Tersedia</p>
+            <p className="mt-2 text-3xl font-bold text-brand-dark">{availableCar}</p>
+            <p className="mt-1 text-sm text-ink">
               Dari {parkingList.length} lokasi
             </p>
           </div>
 
-          <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-            <p className="text-sm text-gray-500">Motor Tersedia</p>
-            <p className="mt-2 text-3xl font-bold text-green-700">
+          <div className="rounded-lg bg-sand p-4">
+            <p className="text-sm font-medium text-ink">Motor Tersedia</p>
+            <p className="mt-2 text-3xl font-bold text-brand-dark">
               {availableMotorcycle}
             </p>
-            <p className="mt-1 text-xs text-gray-500">
+            <p className="mt-1 text-sm text-ink">
               Dari {parkingList.length} lokasi
             </p>
           </div>
@@ -61,10 +56,8 @@ function Home() {
       <section>
         <div className="mb-3 flex items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-bold text-gray-900">
-              Lokasi Parkir
-            </h2>
-            <p className="mt-1 text-sm text-gray-500">
+            <h2 className="text-lg font-bold text-ink">Lokasi Parkir</h2>
+            <p className="mt-1 text-sm text-muted">
               Kondisi terbaru setiap lokasi.
             </p>
           </div>
@@ -72,7 +65,7 @@ function Home() {
           <button
             type="button"
             onClick={() => navigate("/parking")}
-            className="shrink-0 text-sm font-semibold text-green-700 hover:text-green-800"
+            className="btn btn-outline shrink-0"
           >
             Lihat Semua
           </button>

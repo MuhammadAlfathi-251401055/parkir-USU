@@ -10,17 +10,18 @@ function ParkingList() {
     <div className="space-y-6">
       {/* Header */}
       <section>
-        <p className="text-2xl font-bold text-green-700">
-          Informasi Lokasi Parkir
-        </p>
+        <h1 className="text-2xl font-bold text-brand">Informasi Lokasi Parkir</h1>
 
-        <p className="mt-2 text-sm text-gray-500">
+        <p className="mt-2 text-sm text-muted">
           Pilih lokasi untuk melihat informasi parkir lebih lengkap.
         </p>
       </section>
 
       {/* Daftar lokasi */}
       <section className="space-y-4">
+        {parkingList.length === 0 && (
+          <p className="text-sm text-muted">Belum ada lokasi parkir.</p>
+        )}
         {parkingList.map((parking) => (
           <ParkingCard
             key={parking.id}

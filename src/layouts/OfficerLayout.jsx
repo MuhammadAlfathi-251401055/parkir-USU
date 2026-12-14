@@ -8,7 +8,7 @@ function OfficerLayout() {
 
   const handleLogout = () => {
     logout();
-    navigate("/officer/login", { replace: true });
+    navigate("/login", { replace: true });
   };
 
   const navigation = [
@@ -19,15 +19,16 @@ function OfficerLayout() {
     },
     {
       label: "Keluar",
+      exit: true,
       onClick: handleLogout,
     },
   ];
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-dvh bg-paper">
       <Navbar title="Petugas" items={navigation} />
 
-      <main className="mx-auto min-h-screen w-full max-w-7xl px-4 py-5 pb-24 sm:px-6 md:pb-8">
+      <main className="mx-auto w-full max-w-7xl px-4 py-5 pb-24 sm:px-6 md:pb-8">
         <Outlet />
       </main>
     </div>

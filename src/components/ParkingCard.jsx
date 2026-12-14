@@ -1,43 +1,33 @@
-import StatusBadge from "./StatusBadge";
+import VehicleStatus from "./VehicleStatus";
+import Distance from "./Distance";
+import ParkingPhoto from "./ParkingPhoto";
 
 function ParkingCard({ parking, onClick }) {
   return (
-    <article className="w-full rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+    <article className="card">
+      {/* Foto lokasi */}
+      <div className="mb-4">
+        <ParkingPhoto parking={parking} />
+      </div>
+
       {/* Informasi lokasi */}
       <div className="mb-4">
-        <h3 className="text-base font-bold text-gray-900">
-          {parking.name}
-        </h3>
+        <h3 className="text-base font-bold text-ink">{parking.name}</h3>
 
-        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-gray-500">
-          <span>{parking.distance} meter</span>
-          <span>{parking.walkingTime} menit berjalan kaki</span>
-        </div>
+        <p className="mt-2 text-sm text-muted">
+          <Distance parking={parking} />
+        </p>
       </div>
 
       {/* Status kendaraan */}
-      <div className="grid grid-cols-2 gap-3">
-        <div className="rounded-lg bg-gray-50 p-3">
-          <p className="mb-2 text-xs font-medium text-gray-500">
-            Mobil
-          </p>
-          <StatusBadge status={parking.carStatus} />
-        </div>
-
-        <div className="rounded-lg bg-gray-50 p-3">
-          <p className="mb-2 text-xs font-medium text-gray-500">
-            Motor
-          </p>
-          <StatusBadge status={parking.motorcycleStatus} />
-        </div>
-      </div>
+      <VehicleStatus parking={parking} />
 
       {/* Tombol detail */}
       {onClick && (
         <button
           type="button"
           onClick={() => onClick(parking.id)}
-          className="mt-4 w-full rounded-lg border border-green-700 px-4 py-2.5 text-sm font-semibold text-green-700 transition hover:bg-green-50 focus:outline-none focus:ring-2 focus:ring-green-600"
+          className="btn btn-outline mt-4 w-full"
         >
           Lihat Detail
         </button>

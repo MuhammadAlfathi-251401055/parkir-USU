@@ -1,8 +1,8 @@
-
 import { useState } from "react";
-import { Link, Navigate, useNavigate } from "react-router-dom";
+import { Navigate, useNavigate } from "react-router-dom";
 
 import { useAuth } from "../context/AuthContext";
+import BackLink from "../components/BackLink";
 
 function Login() {
   const [username, setUsername] = useState("");
@@ -14,7 +14,7 @@ function Login() {
   const { user, login } = useAuth();
   const navigate = useNavigate();
 
-  // Jika pengguna sudah login, arahkan sesuai role
+  // Sudah login
   if (user) {
     return (
       <Navigate
@@ -72,29 +72,27 @@ function Login() {
   };
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-gray-50 px-5 py-10">
+    <main className="flex min-h-dvh items-center justify-center bg-paper px-5 py-10">
       <div className="w-full max-w-md">
 
         {/* Header */}
         <section className="mb-8 text-center">
-          <h1 className="text-2xl font-bold text-gray-900">
-            Login Parking <span className="text-green-700">USU</span>
-          </h1>
+          <h1 className="text-2xl font-bold text-brand">Login Parkir USU</h1>
 
-          <p className="mt-2 text-sm text-gray-500">
+          <p className="mt-2 text-sm text-muted">
             Masuk menggunakan akun petugas atau admin.
           </p>
         </section>
 
         {/* Form Login */}
-        <section className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm sm:p-8">
+        <section className="card sm:p-8">
           <form onSubmit={handleSubmit} className="space-y-5">
 
             {/* Username */}
             <div>
               <label
                 htmlFor="username"
-                className="mb-2 block text-sm font-medium text-gray-700"
+                className="mb-1 block text-sm font-medium text-ink"
               >
                 Username
               </label>
@@ -106,7 +104,7 @@ function Login() {
                 onChange={(event) => setUsername(event.target.value)}
                 placeholder="Masukkan username"
                 autoComplete="username"
-                className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm outline-none transition focus:border-green-600 focus:ring-2 focus:ring-green-100"
+                className="field mt-0"
                 disabled={loading}
               />
             </div>
@@ -115,7 +113,7 @@ function Login() {
             <div>
               <label
                 htmlFor="password"
-                className="mb-2 block text-sm font-medium text-gray-700"
+                className="mb-1 block text-sm font-medium text-ink"
               >
                 Password
               </label>
@@ -128,14 +126,14 @@ function Login() {
                   onChange={(event) => setPassword(event.target.value)}
                   placeholder="Masukkan password"
                   autoComplete="current-password"
-                  className="w-full rounded-lg border border-gray-300 px-4 py-3 pr-12 text-sm outline-none transition focus:border-green-600 focus:ring-2 focus:ring-green-100"
+                  className="field mt-0 pr-12"
                   disabled={loading}
                 />
 
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute inset-y-0 right-0 flex items-center px-4 text-gray-500 hover:text-green-700"
+                  className="absolute inset-y-0 right-0 flex w-12 items-center justify-center rounded-lg text-muted hover:text-brand"
                   aria-label={
                     showPassword
                       ? "Sembunyikan password"
@@ -181,31 +179,27 @@ function Login() {
 
             {/* Pesan Error */}
             {error && (
-              <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3">
-                <p className="text-sm text-red-600">
-                  {error}
-                </p>
-              </div>
+              <p
+                role="alert"
+                className="rounded-lg border border-danger bg-red-50 px-4 py-3 text-sm text-danger"
+              >
+                {error}
+              </p>
             )}
 
             {/* Tombol Login */}
             <button
               type="submit"
               disabled={loading}
-              className="w-full rounded-lg bg-green-700 px-4 py-3 text-sm font-semibold text-white transition hover:bg-green-800 disabled:cursor-not-allowed disabled:bg-gray-400"
+              className="btn btn-primary w-full"
             >
               {loading ? "Memeriksa akun..." : "Login"}
             </button>
           </form>
 
           {/* Kembali */}
-          <div className="mt-6 border-t border-gray-100 pt-5 text-center">
-            <Link
-              to="/"
-              className="text-xs text-gray-600 underline hover:text-green-700"
-            >
-              Kembali ke halaman utama
-            </Link>
+          <div className="mt-6 flex justify-center border-t border-line pt-5">
+            <BackLink to="/">Kembali ke Halaman Awal</BackLink>
           </div>
         </section>
       </div>

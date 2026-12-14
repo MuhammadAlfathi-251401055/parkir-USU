@@ -9,10 +9,10 @@ import { ParkingProvider } from "./context/ParkingContext";
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>
-    <AuthProvider>
-      <ParkingProvider>
+    <ParkingProvider>
+      <AuthProvider>
         <App />
-      </ParkingProvider>
-    </AuthProvider>
-  </StrictMode>
+      </AuthProvider>
+    </ParkingProvider>
+  </StrictMode>,
 );

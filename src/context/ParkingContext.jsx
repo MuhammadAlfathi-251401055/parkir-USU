@@ -1,11 +1,14 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { parkingData } from "../data/parkingData";
+import { validateParking, validateStatus } from "../utils/validate";
 
 const ParkingContext = createContext(null);
 
 const STORAGE_KEYS = {
-  parking: "parking_data",
+  parking: "parking_data_v2",
   session: "parking_session_status",
+  reports: "parking_reports",
+  notices: "parking_notices",
 };
 
 const getInitialParkingData = () =>
@@ -19,14 +22,18 @@ const getSavedParkingData = () => {
 
     const parsedData = JSON.parse(savedData);
 
-    if (!Array.isArray(parsedData) || parsedData.length === 0) {
-      return getInitialParkingData();
-    }
+    if (!Array.isArray(parsedData)) return getInitialParkingData();
 
     return parsedData.map((parking) => ({
+      // Data tersimpan
+      ...parkingData.find((item) => item.id === parking.id),
       ...parking,
       officer: parking.officer || "Belum ada petugas",
       updatedAt: parking.updatedAt || "Belum diperbarui",
+      ...((!parking.updatedAt || parking.updatedAt === "Belum diperbarui") && {
+        carStatus: "empty",
+        motorcycleStatus: "empty",
+      }),
     }));
   } catch {
     return getInitialParkingData();
@@ -39,105 +46,162 @@ const getInitialSessionStatus = () => {
   return savedStatus === "ended" ? "ended" : "active";
 };
 
+const readList = (key) => {
+  try {
+    return JSON.parse(localStorage.getItem(key)) ?? [];
+  } catch {
+    return [];
+  }
+};
+
+const now = () =>
+  new Date().toLocaleString("id-ID", { dateStyle: "long", timeStyle: "short" });
+
 export function ParkingProvider({ children }) {
   const [parkingList, setParkingList] = useState(getSavedParkingData);
-  const [sessionStatus, setSessionStatus] = useState(
-    getInitialSessionStatus
-  );
+  const [sessionStatus, setSessionStatus] = useState(getInitialSessionStatus);
+
+  const [reports, setReports] = useState(() => readList(STORAGE_KEYS.reports));
+
+  const [notices, setNotices] = useState(() => readList(STORAGE_KEYS.notices));
 
   useEffect(() => {
-    localStorage.setItem(
-      STORAGE_KEYS.parking,
-      JSON.stringify(parkingList)
-    );
+    localStorage.setItem(STORAGE_KEYS.notices, JSON.stringify(notices));
+  }, [notices]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.reports, JSON.stringify(reports));
+  }, [reports]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.parking, JSON.stringify(parkingList));
+    } catch {
+      window.alert("Penyimpanan penuh. Hapus sebagian foto lokasi.");
+    }
   }, [parkingList]);
 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEYS.session, sessionStatus);
   }, [sessionStatus]);
 
-  const updateParkingStatus = (
-    id,
-    vehicleType,
-    status,
-    officerName,
-    assignedParkingId
-  ) => {
-    // Petugas hanya boleh mengubah lokasi tugasnya.
-    if (
-      assignedParkingId == null ||
-      id !== assignedParkingId
-    ) {
+  // Sinkronisasi antar-tab
+  useEffect(() => {
+    const sync = () => {
+      setParkingList(getSavedParkingData());
+      setSessionStatus(getInitialSessionStatus());
+      setReports(readList(STORAGE_KEYS.reports));
+      setNotices(readList(STORAGE_KEYS.notices));
+    };
+
+    window.addEventListener("storage", sync);
+    return () => window.removeEventListener("storage", sync);
+  }, []);
+
+  // Ubah status
+  const updateParkingStatus = (id, values, user) => {
+    const isAdmin = user?.role === "admin";
+
+    if (!isAdmin && (user?.role !== "officer" || user.parkingId !== id)) {
       return {
         success: false,
-        message:
-          "Anda hanya dapat mengubah lokasi parkir yang menjadi tugas Anda.",
+        message: "Anda hanya dapat mengubah lokasi tugas Anda.",
       };
     }
-
-    if (sessionStatus !== "active") {
-      return {
-        success: false,
-        message: "Sesi wisuda telah berakhir.",
-      };
+    if (!isAdmin && sessionStatus !== "active") {
+      return { success: false, message: "Sesi wisuda telah berakhir." };
+    }
+    if (!parkingList.some((item) => item.id === id)) {
+      return { success: false, message: "Lokasi parkir tidak ditemukan." };
     }
 
-    if (!["car", "motorcycle"].includes(vehicleType)) {
-      return {
-        success: false,
-        message: "Jenis kendaraan tidak valid.",
-      };
-    }
-
-    if (!["available", "almost_full", "full"].includes(status)) {
-      return {
-        success: false,
-        message: "Status parkir tidak valid.",
-      };
-    }
-
-    const parking = parkingList.find((item) => item.id === id);
-
-    if (!parking) {
-      return {
-        success: false,
-        message: "Lokasi parkir tidak ditemukan.",
-      };
-    }
-
-    const statusKey =
-      vehicleType === "car" ? "carStatus" : "motorcycleStatus";
-
-    if (parking[statusKey] === status) {
-      return {
-        success: false,
-        message: "Status parkir tidak mengalami perubahan.",
-      };
-    }
-
-    const currentTime = new Date().toLocaleTimeString("id-ID", {
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: false,
-    });
+    const { data, message } = validateStatus(values);
+    if (!data) return { success: false, message };
 
     setParkingList((currentList) =>
       currentList.map((item) =>
         item.id === id
-          ? {
-              ...item,
-              [statusKey]: status,
-              updatedAt: currentTime,
-              officer: officerName || "Petugas",
-            }
-          : item
-      )
+          ? { ...item, ...data, officer: user.name, updatedAt: now() }
+          : item,
+      ),
     );
 
-    return {
-      success: true,
-      message: "Status parkir berhasil diperbarui.",
-    };
+    return { success: true, message: "Status parkir berhasil diperbarui." };
+  };
+
+  // Foto lokasi
+  const updateParkingPhoto = (id, photo, user) => {
+    const allowed =
+      user?.role === "admin" ||
+      (user?.role === "officer" && user.parkingId === id);
+    if (!allowed) return;
+
+    setParkingList((currentList) =>
+      currentList.map((item) => (item.id === id ? { ...item, photo } : item)),
+    );
+  };
+
+  // Laporan petugas
+  const sendReport = (text, user) => {
+    const parking = parkingList.find((item) => item.id === user?.parkingId);
+    const message = text.trim();
+    if (!message) return { success: false, message: "Pesan wajib diisi." };
+
+    setReports((current) => [
+      {
+        id: Date.now(),
+        officer: user.name,
+        parkingName: parking?.name ?? "Tanpa lokasi",
+        message,
+        createdAt: new Date().toLocaleString("id-ID", {
+          dateStyle: "short",
+          timeStyle: "short",
+        }),
+        done: false,
+      },
+      ...current,
+    ]);
+
+    return { success: true, message: "Pesan terkirim ke admin." };
+  };
+
+  // Pesan admin
+  const sendNotice = (text, officerId, user) => {
+    const message = text.trim();
+    if (user?.role !== "admin")
+      return { success: false, message: "Akses ditolak." };
+    if (!message) return { success: false, message: "Pesan wajib diisi." };
+
+    setNotices((current) => [
+      {
+        id: Date.now(),
+        officerId,
+        message,
+        createdAt: new Date().toLocaleString("id-ID", {
+          dateStyle: "short",
+          timeStyle: "short",
+        }),
+      },
+      ...current,
+    ]);
+
+    return { success: true, message: "Pesan terkirim." };
+  };
+
+  const deleteNotice = (id) => {
+    setNotices((current) => current.filter((item) => item.id !== id));
+  };
+
+  const toggleReport = (id) => {
+    setReports((current) =>
+      current.map((item) =>
+        item.id === id ? { ...item, done: !item.done } : item,
+      ),
+    );
+  };
+
+  const deleteReport = (id) => {
+    setReports((current) => current.filter((item) => item.id !== id));
   };
 
   const endGraduationSession = () => {
@@ -148,8 +212,56 @@ export function ParkingProvider({ children }) {
     setSessionStatus("active");
   };
 
-  const resetParkingData = () => {
-    setParkingList(getInitialParkingData());
+  const resetParkingData = (user) => {
+    if (user?.role !== "admin") return;
+
+    setParkingList((currentList) =>
+      currentList.map((item) => ({
+        ...item,
+        carStatus: "empty",
+        motorcycleStatus: "empty",
+        carCount: "",
+        motorCount: "",
+        reason: "",
+        statusNote: "",
+        officer: user.name,
+        updatedAt: now(),
+      })),
+    );
+  };
+
+  // Tambah dan ubah lokasi
+  const saveParking = (values) => {
+    const { data, message } = validateParking(values, parkingList);
+    if (!data) return { success: false, message };
+
+    setParkingList((currentList) =>
+      values.id
+        ? currentList.map((item) =>
+            item.id === values.id ? { ...item, ...data } : item,
+          )
+        : [
+            ...currentList,
+            {
+              ...data,
+              id: Date.now(),
+              carStatus: "empty",
+              motorcycleStatus: "empty",
+              officer: "Belum ada petugas",
+              updatedAt: "Belum diperbarui",
+            },
+          ],
+    );
+
+    return { success: true };
+  };
+
+  // Hapus lokasi
+  const deleteParking = (id) => {
+    setParkingList((currentList) =>
+      currentList.filter((item) => item.id !== id),
+    );
+    return { success: true };
   };
 
   return (
@@ -161,6 +273,16 @@ export function ParkingProvider({ children }) {
         startGraduationSession,
         endGraduationSession,
         resetParkingData,
+        saveParking,
+        deleteParking,
+        updateParkingPhoto,
+        reports,
+        sendReport,
+        toggleReport,
+        deleteReport,
+        notices,
+        sendNotice,
+        deleteNotice,
       }}
     >
       {children}
@@ -172,9 +294,7 @@ export function useParking() {
   const context = useContext(ParkingContext);
 
   if (!context) {
-    throw new Error(
-      "useParking harus digunakan di dalam ParkingProvider."
-    );
+    throw new Error("useParking harus digunakan di dalam ParkingProvider.");
   }
 
   return context;

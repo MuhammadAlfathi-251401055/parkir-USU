@@ -1,1 +1,104 @@
 @import "tailwindcss";
+
+@theme {
+  --color-paper: #fcfdf9;
+  --color-brand: #2c5131;
+  --color-brand-dark: #234128;
+  --color-brand-soft: #edf1ea;
+  --color-sand: #d6d5b8;
+  --color-sand-soft: #efeee0;
+  --color-mist: #e5e8f0;
+  --color-mist-hover: #f5f6f9;
+  --color-mist-soft: #e8ebf4;
+  --color-mist-dark: #404c6f;
+  --color-line: #504f2e;
+  --color-edge: #444e5d;
+  --color-ink: #323944;
+  --color-muted: #434d5c;
+  --color-danger: #950711;
+  --color-danger-dark: #79050e;
+  --color-orange: #882600;
+  --color-orange-dark: #6c1f00;
+  --color-yellow-ink: #673709;
+  --color-blue-ink: #0d2f97;
+  --color-green-ink: #004c20;
+  --color-orange-ink: #771f00;
+  --color-red-ink: #7c0005;
+  --color-gray-ink: #333a46;
+  --color-gray-ink-soft: #3a424f;
+}
+
+@layer base {
+  body {
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+  }
+
+  button:not(:disabled),
+  select:not(:disabled),
+  summary,
+  input[type="file"],
+  label:has(input[type="file"]),
+  .leaflet-container.leaflet-grab {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  select:disabled,
+  input:disabled {
+    cursor: not-allowed;
+  }
+
+  ::placeholder {
+    color: var(--color-muted);
+    opacity: 1;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  /* Tombol */
+  .btn {
+    @apply inline-flex min-h-11 items-center justify-center rounded-lg border px-4 text-sm font-semibold transition-colors;
+  }
+
+  .btn-primary {
+    @apply border-brand bg-brand text-white hover:border-brand-dark hover:bg-brand-dark;
+  }
+
+  .btn-outline {
+    @apply border-brand text-brand hover:bg-brand-soft;
+  }
+
+  .btn-neutral {
+    @apply border-edge text-ink hover:bg-sand-soft;
+  }
+
+  .btn-danger {
+    @apply border-danger bg-danger text-white hover:border-danger-dark hover:bg-danger-dark;
+  }
+
+  .btn-warn {
+    @apply border-orange bg-orange text-white hover:border-orange-dark hover:bg-orange-dark;
+  }
+
+  .btn:disabled,
+  .btn:disabled:hover {
+    border-color: var(--color-gray-200);
+    background-color: var(--color-gray-200);
+    color: var(--color-ink);
+  }
+
+  /* Kartu dan isian */
+  .card {
+    @apply rounded-lg border border-line bg-white p-4 sm:p-6;
+  }
+
+  .field {
+    @apply mt-1 block min-h-11 w-full rounded-lg border border-edge bg-white px-3 py-2.5 text-sm text-ink focus-visible:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line disabled:bg-gray-200 disabled:text-ink;
+  }
+}

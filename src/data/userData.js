@@ -47,16 +47,3 @@ export const userData = [
     parkingId: 5,
   },
 ];
-
-export const authenticateUser = (username, password, role) => {
-  const user = userData.find(
-    (item) =>
-      item.username === username &&
-      item.password === password &&
-      item.role === role
-  );
-
-  if (!user) return null;
-
-  return { ...user };
-};
