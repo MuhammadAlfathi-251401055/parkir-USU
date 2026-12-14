@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { useParking } from "../../context/ParkingContext";
-import { useAuth } from "../../context/AuthContext";
 import VehicleStatus from "../../components/VehicleStatus";
 import StatusForm from "../../components/StatusForm";
 import UpdateInfo from "../../components/UpdateInfo";
@@ -35,7 +34,6 @@ function AdminDashboard() {
     resetParkingData,
   } = useParking();
 
-  const { isSuperAdmin } = useAuth();
   const [confirmation, setConfirmation] = useState(null);
 
   // Ringkasan kondisi parkir
@@ -174,7 +172,7 @@ function AdminDashboard() {
 
                 <div className="flex justify-between gap-3 text-xs">
                   <span className="text-muted">Pembaruan oleh</span>
-                  <span className="min-w-0 break-words text-right font-medium text-ink">
+                  <span className="min-w-0 wrap-break-words text-right font-medium text-ink">
                     {parking.officer || "Belum ada petugas"}
                   </span>
                 </div>
@@ -212,7 +210,6 @@ function AdminDashboard() {
           </p>
         </div>
 
-        {isSuperAdmin ? (
         <div className="flex flex-col gap-2 sm:flex-row">
           {sessionStatus === "active" ? (
             <button
@@ -241,20 +238,12 @@ function AdminDashboard() {
             Reset Status Parkir
           </button>
         </div>
-        ) : (
-          <p className="text-sm text-muted">
-            Hanya Super Admin yang dapat mengakhiri sesi wisuda atau mereset
-            status parkir.
-          </p>
-        )}
 
-        {isSuperAdmin && (
-          <p className="mt-3 text-xs leading-relaxed text-muted">
-            Akhiri sesi setelah kegiatan wisuda selesai. Reset status parkir
-            untuk mengosongkan semua lokasi, kemudian mulai kembali sesi jika
-            diperlukan.
-          </p>
-        )}
+        <p className="mt-3 text-xs leading-relaxed text-muted">
+          Akhiri sesi setelah kegiatan wisuda selesai. Reset status parkir
+          untuk mengosongkan semua lokasi, kemudian mulai kembali sesi jika
+          diperlukan.
+        </p>
       </section>
 
       {/* Modal Konfirmasi */}

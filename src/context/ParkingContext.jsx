@@ -2,7 +2,7 @@ import { createContext, useContext } from "react";
 import { parkingData } from "../data/parkingData";
 import { DUPLICATE_WINDOW_MS, HISTORY_LIMIT } from "../config";
 import { jsonList, load, update, useStored, save } from "../utils/store";
-import { isAdmin, isSuper, sessionUser } from "../utils/accounts";
+import { isAdmin, sessionUser } from "../utils/accounts";
 import { logActivity } from "../utils/activity";
 import { statusLabel } from "../utils/status";
 import { toTime } from "../utils/time";
@@ -209,8 +209,12 @@ export function ParkingProvider({ children }) {
   const changeSession = (value, action) => {
     const user = sessionUser();
     if (!user) return EXPIRED;
-    if (!isSuper(user)) return DENIED;
-    if (!save(STORAGE_KEYS.session, value)) return { success: false, message: STORAGE_FULL };
+    if (!isAdmin(user)) return DENIED;
+
+    if (!save(STORAGE_KEYS.session, value)) {
+      return { success: false, message: STORAGE_FULL };
+    }
+
     logActivity(user, action);
     return { success: true };
   };
@@ -222,7 +226,7 @@ export function ParkingProvider({ children }) {
   const resetParkingData = () => {
     const user = sessionUser();
     if (!user) return EXPIRED;
-    if (!isSuper(user)) return DENIED;
+    if (!isAdmin(user)) return DENIED;
 
     let records = [];
     const saved = saveParkingList((list) =>

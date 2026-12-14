@@ -1,4 +1,3 @@
-import { cleanPermissions } from "./accounts";
 import { isValidPoint } from "./geo";
 
 export const USERNAME_PATTERN = /^[A-Za-z0-9._-]{3,30}$/;
@@ -51,13 +50,6 @@ export function validateUser(values, users, parkingList) {
   const password = String(values.password ?? "");
   const role = existing?.role ?? values.role;
   const parkingId = Number(values.parkingId);
-  const level = existing?.level === "super" ? "super" : "standard";
-  const permissions = cleanPermissions(values.permissions ?? existing?.permissions);
-  if (permissions.officers !== "all") {
-    permissions.officers = permissions.officers.filter((id) =>
-      users.some((item) => item.id === id && item.role === "officer"),
-    );
-  }
 
   if (!name || !username) return { message: "Nama dan username wajib diisi." };
   if (name.length > 60) return { message: "Nama maksimal 60 karakter." };
@@ -87,14 +79,6 @@ export function validateUser(values, users, parkingList) {
   ) {
     return { message: "Lokasi tugas petugas wajib dipilih." };
   }
-  if (
-    role === "admin" &&
-    level === "standard" &&
-    permissions.actions.includes("read") &&
-    permissions.officers.length === 0
-  ) {
-    return { message: "Pilih petugas yang boleh diakses, atau semua petugas." };
-  }
 
   return {
     password,
@@ -102,8 +86,6 @@ export function validateUser(values, users, parkingList) {
       name,
       username,
       role,
-      ...(role === "admin" && { level }),
-      ...(role === "admin" && level === "standard" && { permissions }),
       ...(role === "officer" && { parkingId }),
     },
   };

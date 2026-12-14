@@ -7,8 +7,6 @@ import { canHash, HASH_REQUIRED, makeCredential, verifyPassword } from "../utils
 import {
   ACCOUNTS_KEY,
   can,
-  describePermissions,
-  isSuper,
   migrateAccounts,
   parseAccounts,
   publicUser,
@@ -30,6 +28,7 @@ const FULL = { success: false, message: "Penyimpanan penuh atau diblokir." };
 const GUARD_KEY = "parking_login_guard";
 const MAX_FAILS = 5;
 const LOCK_MS = 30 * 1000;
+
 const readGuard = () => {
   try {
     return JSON.parse(localStorage.getItem(GUARD_KEY)) ?? {};
@@ -37,60 +36,68 @@ const readGuard = () => {
     return {};
   }
 };
+
 const writeGuard = (guard) => {
   try {
     if (guard) localStorage.setItem(GUARD_KEY, JSON.stringify(guard));
     else localStorage.removeItem(GUARD_KEY);
   } catch {
-    // pembatas tidak tersimpan
+    // Pembatas tidak tersimpan.
   }
 };
+
 const lockSeconds = () => {
   const left = (readGuard().until ?? 0) - Date.now();
   return left > 0 ? Math.ceil(left / 1000) : 0;
 };
+
 const noteFailure = () => {
   const { count = 0, until = 0 } = readGuard();
   const next = until > Date.now() ? count : count + 1;
-  writeGuard(next >= MAX_FAILS ? { count: 0, until: Date.now() + LOCK_MS } : { count: next });
+
+  writeGuard(
+    next >= MAX_FAILS
+      ? { count: 0, until: Date.now() + LOCK_MS }
+      : { count: next },
+  );
 };
 
-// Hak akses simpan akun
+// Hak akses penyimpanan akun
 function authorize(actor, values, list) {
   if (!actor) return EXPIRED;
+
+  // Hanya Admin yang dapat membuat akun.
   if (values.id == null) {
-    const allowed = can(actor, "create") && (isSuper(actor) || values.role === "officer");
-    return allowed ? null : DENIED;
+    return actor.role === "admin" && values.role === "officer"
+      ? null
+      : DENIED;
   }
+
   const target = list.find((item) => item.id === values.id);
   if (!target) return NOT_FOUND;
+
   return can(actor, "update", target) ? null : DENIED;
 }
 
-// Admin biasa tidak bisa mengubah hak aksesnya
+// Admin dapat mengelola akun petugas tanpa pengaturan izin tambahan.
 const effectiveInput = (actor, values, list) => {
   const existing = list.find((item) => item.id === values.id);
-  if (isSuper(actor) || existing?.role !== "admin") return values;
-  const { name, username, password } = values;
-  return { ...existing, name, username, password };
-};
 
-// Lepas petugas terhapus dari izin admin
-const withoutOfficer = (account, id) => {
-  const { officers, actions } = account.permissions ?? {};
-  if (!Array.isArray(officers) || !officers.includes(id)) return account;
-  const rest = officers.filter((item) => item !== id);
+  if (existing?.role !== "admin") return values;
+
+  // Akun Admin tidak dapat diubah menjadi role lain.
+  const { name, username, password } = values;
+
   return {
-    ...account,
-    permissions: {
-      officers: rest,
-      actions: rest.length ? actions : actions.filter((key) => key === "create"),
-    },
+    ...existing,
+    name,
+    username,
+    password,
   };
 };
 
-const roleName = ({ role, level }) =>
-  role === "officer" ? "Petugas" : level === "super" ? "Super Admin" : "Admin";
+const roleName = ({ role }) =>
+  role === "officer" ? "Petugas" : "Admin";
 
 // Simpan daftar akun
 function storeAccounts(change) {
@@ -107,87 +114,139 @@ export function AuthProvider({ children }) {
   const [session, setSession] = useState(readSession);
 
   const users = useMemo(() => rawUsers.map(publicUser), [rawUsers]);
-  const user = session ? (users.find((item) => item.id === session.id) ?? null) : null;
+
+  const user = session
+    ? users.find((item) => item.id === session.id) ?? null
+    : null;
 
   // Sesi berakhir otomatis
   useEffect(() => {
     if (!session) return;
+
     const timer = setTimeout(() => {
       logActivity(sessionUser(), "logout", "Sesi berakhir");
       writeSession(null);
       setSession(null);
     }, Math.max(0, session.exp - Date.now()));
+
     return () => clearTimeout(timer);
   }, [session]);
 
   // Proses login
   const login = async (username, password) => {
-    if (!canHash()) return { success: false, message: HASH_REQUIRED };
+    if (!canHash()) {
+      return { success: false, message: HASH_REQUIRED };
+    }
 
     const wait = lockSeconds();
+
     if (wait) {
-      return { success: false, message: `Terlalu banyak percobaan. Coba lagi dalam ${wait} detik.` };
+      return {
+        success: false,
+        message: `Terlalu banyak percobaan. Coba lagi dalam ${wait} detik.`,
+      };
     }
 
     const name = String(username ?? "").trim().toLowerCase();
+
     const find = () =>
-      load(ACCOUNTS_KEY, parseAccounts).find((item) => item.username.toLowerCase() === name);
+      load(ACCOUNTS_KEY, parseAccounts).find(
+        (item) => item.username.toLowerCase() === name,
+      );
 
     let found = find();
+
     if (found && !found.hash) {
       await migrateAccounts();
       found = find();
+
       if (found && !found.hash) {
-        return { success: false, message: "Akun ini belum bisa diamankan. Muat ulang halaman lalu coba lagi." };
+        return {
+          success: false,
+          message: "Akun ini belum bisa diamankan. Muat ulang halaman lalu coba lagi.",
+        };
       }
     }
 
     if (!found || !(await verifyPassword(found, password))) {
       noteFailure();
-      logActivity(null, "login_failed", `Username: ${cleanText(username, 40)}`);
-      return { success: false, message: "Username atau password tidak sesuai." };
+      logActivity(
+        null,
+        "login_failed",
+        `Username: ${cleanText(username, 40)}`,
+      );
+
+      return {
+        success: false,
+        message: "Username atau password tidak sesuai.",
+      };
     }
 
     writeGuard(null);
     setSession(writeSession(found.id));
     logActivity(publicUser(found), "login");
-    return { success: true, user: publicUser(found) };
+
+    return {
+      success: true,
+      user: publicUser(found),
+    };
   };
 
   // Tambah dan ubah akun
   const saveUser = async (values) => {
     let actor = sessionUser();
     let list = load(ACCOUNTS_KEY, parseAccounts);
+
     const denied = authorize(actor, values, list);
     if (denied) return denied;
 
-    const first = validateUser(effectiveInput(actor, values, list), list, parkingList);
-    if (!first.data) return { success: false, message: first.message };
+    const first = validateUser(
+      effectiveInput(actor, values, list),
+      list,
+      parkingList,
+    );
+
+    if (!first.data) {
+      return { success: false, message: first.message };
+    }
 
     let cred = null;
+
     if (first.password) {
-      if (!canHash()) return { success: false, message: HASH_REQUIRED };
+      if (!canHash()) {
+        return { success: false, message: HASH_REQUIRED };
+      }
+
       try {
         cred = await makeCredential(first.password);
       } catch {
-        return { success: false, message: "Password gagal diproses. Coba lagi." };
+        return {
+          success: false,
+          message: "Password gagal diproses. Coba lagi.",
+        };
       }
     }
 
     // Periksa ulang setelah hashing
     actor = sessionUser();
     list = load(ACCOUNTS_KEY, parseAccounts);
+
     const stale = authorize(actor, values, list);
     if (stale) return stale;
-    const { data, message } = validateUser(effectiveInput(actor, values, list), list, parkingList);
-    if (!data) return { success: false, message };
+
+    const { data, message } = validateUser(
+      effectiveInput(actor, values, list),
+      list,
+      parkingList,
+    );
+
+    if (!data) {
+      return { success: false, message };
+    }
 
     const before = list.find((item) => item.id === values.id);
-    const permissionChanged =
-      data.permissions &&
-      JSON.stringify(data.permissions) !== JSON.stringify(before?.permissions);
-
     const id = before?.id ?? Date.now();
+
     const failed = storeAccounts((items) =>
       before
         ? items.map((item) =>
@@ -197,6 +256,7 @@ export function AuthProvider({ children }) {
           )
         : [...items, { id, ...data, ...cred }],
     );
+
     if (failed) return failed;
 
     logActivity(
@@ -204,18 +264,12 @@ export function AuthProvider({ children }) {
       before ? "user_edit" : "user_create",
       `${data.username} (${roleName(data)})${cred && before ? ", password diganti" : ""}`,
     );
-    if (permissionChanged) {
-      logActivity(actor, "permission", `${data.username}: ${describePermissions(data.permissions)}`);
-    }
 
-    const hidden = !before && !isSuper(actor) && !can(actor, "read", { id, ...data });
     return {
       success: true,
-      message: hidden
-        ? "Akun dibuat. Minta Super Admin memberi izin Lihat agar muncul di daftar Anda."
-        : before
-          ? "Perubahan disimpan."
-          : "Akun dibuat.",
+      message: before
+        ? "Perubahan disimpan."
+        : "Akun petugas berhasil dibuat.",
     };
   };
 
@@ -226,16 +280,24 @@ export function AuthProvider({ children }) {
 
     const list = load(ACCOUNTS_KEY, parseAccounts);
     const target = list.find((item) => item.id === id);
+
     if (!target) return NOT_FOUND;
+
     if (!can(actor, "delete", target)) {
-      return { success: false, message: "Akun ini tidak bisa dihapus." };
+      return {
+        success: false,
+        message: "Akun ini tidak bisa dihapus.",
+      };
     }
 
     const failed = storeAccounts((items) =>
-      items.filter((item) => item.id !== id).map((item) => withoutOfficer(item, id)),
+      items.filter((item) => item.id !== id),
     );
+
     if (failed) return failed;
+
     logActivity(actor, "user_delete", `${target.username} (${roleName(target)})`);
+
     return { success: true };
   };
 
@@ -249,7 +311,6 @@ export function AuthProvider({ children }) {
   const value = {
     user,
     isAuthenticated: Boolean(user),
-    isSuperAdmin: isSuper(user),
     login,
     logout,
     users,
@@ -257,7 +318,11 @@ export function AuthProvider({ children }) {
     deleteUser,
   };
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider value={value}>
+      {children}
+    </AuthContext.Provider>
+  );
 }
 
 // Hook autentikasi

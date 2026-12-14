@@ -59,7 +59,7 @@ function AppRoutes() {
           </Route>
         </Route>
 
-        {/* Dashboard admin */}
+        {/* Seluruh halaman admin */}
         <Route
           element={<ProtectedRoute allowedRole="admin" loginPath="/login" />}
         >
@@ -68,16 +68,6 @@ function AppRoutes() {
             <Route path="/admin/parking" element={<AdminParking />} />
             <Route path="/admin/users" element={<AdminUsers />} />
             <Route path="/admin/messages" element={<AdminMessages />} />
-          </Route>
-        </Route>
-
-        {/* Khusus Super Admin */}
-        <Route
-          element={
-            <ProtectedRoute allowedRole="admin" loginPath="/login" superOnly />
-          }
-        >
-          <Route element={<AdminLayout />}>
             <Route path="/admin/activity" element={<AdminActivity />} />
           </Route>
         </Route>

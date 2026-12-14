@@ -1,10 +1,9 @@
 import { ACTION_LABELS, useActivity } from "../../utils/activity";
 import { formatDateTime } from "../../utils/time";
 
-const roleLabel = (by) =>
-  by.role === "officer" ? "Petugas" : by.level === "super" ? "Super Admin" : "Admin";
+const roleLabel = (by) => (by.role === "officer" ? "Petugas" : "Admin");
 
-// Log aktivitas lokal (khusus Super Admin)
+// Log aktivitas lokal (khusus Admin)
 function AdminActivity() {
   const entries = useActivity();
 
@@ -24,7 +23,7 @@ function AdminActivity() {
           <li className="p-4 text-sm text-muted">Belum ada aktivitas.</li>
         )}
         {entries.map((entry) => (
-          <li key={entry.id} className="space-y-1 p-4 text-sm break-words">
+          <li key={entry.id} className="space-y-1 p-4 text-sm wrap-break-words">
             <p className="font-semibold text-ink">
               {ACTION_LABELS[entry.action] ?? entry.action}
               {entry.detail && (

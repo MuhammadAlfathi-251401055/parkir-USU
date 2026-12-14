@@ -25,7 +25,10 @@ export const ACTION_LABELS = {
 
 const parseActivity = jsonList(
   () => [],
-  (e) => typeof e?.id === "string" && typeof e.at === "string" && typeof e.action === "string",
+  (e) =>
+    typeof e?.id === "string" &&
+    typeof e.at === "string" &&
+    typeof e.action === "string",
 );
 
 // Catat aktivitas
@@ -33,11 +36,16 @@ export function logActivity(actor, action, detail = "") {
   const entry = {
     id: newId(),
     at: new Date().toISOString(),
-    by: actor ? { id: actor.id, name: actor.name, role: actor.role, level: actor.level } : null,
+    by: actor
+      ? { id: actor.id, name: actor.name, role: actor.role }
+      : null,
     action,
     detail: String(detail).slice(0, 200),
   };
-  return update(ACTIVITY_KEY, parseActivity, (list) => [entry, ...list].slice(0, ACTIVITY_LIMIT));
+
+  return update(ACTIVITY_KEY, parseActivity, (list) =>
+    [entry, ...list].slice(0, ACTIVITY_LIMIT),
+  );
 }
 
 export const useActivity = () => useStored(ACTIVITY_KEY, parseActivity);

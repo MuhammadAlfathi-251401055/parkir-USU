@@ -4,7 +4,7 @@ import ErrorBoundary from "../components/ErrorBoundary";
 import { useAuth } from "../context/AuthContext";
 
 function AdminLayout() {
-  const { isSuperAdmin, logout } = useAuth();
+  const { logout } = useAuth();
   const navigate = useNavigate();
   const { pathname } = useLocation();
 
@@ -31,7 +31,10 @@ function AdminLayout() {
       label: "Pesan",
       path: "/admin/messages",
     },
-    ...(isSuperAdmin ? [{ label: "Log", path: "/admin/activity" }] : []),
+    {
+      label: "Log",
+      path: "/admin/activity",
+    },
     {
       label: "Keluar",
       exit: true,
@@ -40,7 +43,7 @@ function AdminLayout() {
   ];
 
   return (
-    <Navbar title={isSuperAdmin ? "Super Admin" : "Admin"} items={navigation}>
+    <Navbar title="Admin" items={navigation}>
       <ErrorBoundary key={pathname}>
         <Outlet />
       </ErrorBoundary>
