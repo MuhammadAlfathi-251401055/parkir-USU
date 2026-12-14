@@ -1,8 +1,8 @@
 import { Navigate, Outlet } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
-function ProtectedRoute({ allowedRole, loginPath }) {
-  const { user, isAuthenticated } = useAuth();
+function ProtectedRoute({ allowedRole, loginPath, superOnly = false }) {
+  const { user, isAuthenticated, isSuperAdmin } = useAuth();
 
   // Belum login
   if (!isAuthenticated) {
@@ -20,6 +20,11 @@ function ProtectedRoute({ allowedRole, loginPath }) {
     }
 
     return <Navigate to="/" replace />;
+  }
+
+  // Halaman khusus Super Admin
+  if (superOnly && !isSuperAdmin) {
+    return <Navigate to="/admin/dashboard" replace />;
   }
 
   return <Outlet />;

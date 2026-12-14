@@ -15,6 +15,9 @@ import Home from "../pages/visitor/Home";
 import AccessGuide from "../pages/visitor/AccessGuide";
 import ParkingList from "../pages/visitor/ParkingList";
 import ParkingDetail from "../pages/visitor/ParkingDetail";
+import Recommendation from "../pages/visitor/Recommendation";
+import Support from "../pages/visitor/Support";
+import Privacy from "../pages/visitor/Privacy";
 
 // Dashboard Petugas dan Admin
 import OfficerDashboard from "../pages/officer/OfficerDashboard";
@@ -22,6 +25,8 @@ import AdminDashboard from "../pages/admin/AdminDashboard";
 import AdminParking from "../pages/admin/AdminParking";
 import AdminUsers from "../pages/admin/AdminUsers";
 import AdminMessages from "../pages/admin/AdminMessages";
+import AdminActivity from "../pages/admin/AdminActivity";
+import OfficerMessages from "../pages/officer/OfficerMessages";
 
 function AppRoutes() {
   return (
@@ -39,6 +44,9 @@ function AppRoutes() {
           <Route path="/guide" element={<AccessGuide />} />
           <Route path="/parking" element={<ParkingList />} />
           <Route path="/parking/:id" element={<ParkingDetail />} />
+          <Route path="/recommend" element={<Recommendation />} />
+          <Route path="/support" element={<Support />} />
+          <Route path="/privacy" element={<Privacy />} />
         </Route>
 
         {/* Dashboard petugas */}
@@ -47,6 +55,7 @@ function AppRoutes() {
         >
           <Route element={<OfficerLayout />}>
             <Route path="/officer/dashboard" element={<OfficerDashboard />} />
+            <Route path="/officer/messages" element={<OfficerMessages />} />
           </Route>
         </Route>
 
@@ -59,6 +68,17 @@ function AppRoutes() {
             <Route path="/admin/parking" element={<AdminParking />} />
             <Route path="/admin/users" element={<AdminUsers />} />
             <Route path="/admin/messages" element={<AdminMessages />} />
+          </Route>
+        </Route>
+
+        {/* Khusus Super Admin */}
+        <Route
+          element={
+            <ProtectedRoute allowedRole="admin" loginPath="/login" superOnly />
+          }
+        >
+          <Route element={<AdminLayout />}>
+            <Route path="/admin/activity" element={<AdminActivity />} />
           </Route>
         </Route>
 

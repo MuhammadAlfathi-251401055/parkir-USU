@@ -32,7 +32,7 @@ function Home() {
         </h2>
 
         <div className="grid grid-cols-2 gap-3">
-          <div className="rounded-lg bg-sand p-4">
+          <div className="rounded-lg border border-line bg-sand p-4">
             <p className="text-sm font-medium text-ink">Mobil Tersedia</p>
             <p className="mt-2 text-3xl font-bold text-brand-dark">{availableCar}</p>
             <p className="mt-1 text-sm text-ink">
@@ -40,7 +40,7 @@ function Home() {
             </p>
           </div>
 
-          <div className="rounded-lg bg-sand p-4">
+          <div className="rounded-lg border border-line bg-sand p-4">
             <p className="text-sm font-medium text-ink">Motor Tersedia</p>
             <p className="mt-2 text-3xl font-bold text-brand-dark">
               {availableMotorcycle}
@@ -71,7 +71,7 @@ function Home() {
           </button>
         </div>
 
-        <div className="space-y-4">
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {parkingList.map((parking) => (
             <ParkingCard
               key={parking.id}

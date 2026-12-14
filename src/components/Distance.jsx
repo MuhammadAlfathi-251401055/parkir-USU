@@ -1,5 +1,5 @@
 import { useOutletContext } from "react-router-dom";
-import { distanceMeters } from "../utils/geo";
+import { distanceMeters, formatDistance } from "../utils/geo";
 
 // Teks jarak
 function Distance({ parking }) {
@@ -8,12 +8,9 @@ function Distance({ parking }) {
   if (!position) return message;
 
   const meters = distanceMeters(position, parking);
-  const text =
-    meters < 1000
-      ? `${Math.round(meters)} m`
-      : `${(meters / 1000).toLocaleString("id-ID", { maximumFractionDigits: 1 })} km`;
+  if (meters === null) return "Koordinat lokasi belum tersedia";
 
-  return `± ${text} dari lokasimu (akurasi ${Math.round(accuracy)} m)`;
+  return `± ${formatDistance(meters)} garis lurus (akurasi ${Math.round(accuracy)} m)`;
 }
 
 export default Distance;

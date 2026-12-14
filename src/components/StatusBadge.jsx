@@ -1,9 +1,11 @@
+import { STATUS_LABELS } from "../utils/status";
+
 const statusConfig = {
-  empty: { label: "Kosong", className: "border-blue-ink bg-blue-100 text-blue-ink" },
-  available: { label: "Tersedia", className: "border-green-ink bg-green-100 text-green-ink" },
-  almost_full: { label: "Hampir Penuh", className: "border-orange-ink bg-orange-100 text-orange-ink" },
-  full: { label: "Penuh", className: "border-red-ink bg-red-100 text-red-ink" },
-  closed: { label: "Ditutup", className: "border-gray-ink bg-gray-200 text-gray-ink" },
+  empty: { label: STATUS_LABELS.empty, className: "border-blue-ink bg-blue-100 text-blue-ink" },
+  available: { label: STATUS_LABELS.available, className: "border-green-ink bg-green-100 text-green-ink" },
+  almost_full: { label: STATUS_LABELS.almost_full, className: "border-orange-ink bg-orange-100 text-orange-ink" },
+  full: { label: STATUS_LABELS.full, className: "border-red-ink bg-red-100 text-red-ink" },
+  closed: { label: STATUS_LABELS.closed, className: "border-gray-ink bg-gray-200 text-gray-ink" },
 };
 
 const unknownStatus = {

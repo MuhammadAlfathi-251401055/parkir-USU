@@ -18,7 +18,7 @@ function ParkingList() {
       </section>
 
       {/* Daftar lokasi */}
-      <section className="space-y-4">
+      <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {parkingList.length === 0 && (
           <p className="text-sm text-muted">Belum ada lokasi parkir.</p>
         )}

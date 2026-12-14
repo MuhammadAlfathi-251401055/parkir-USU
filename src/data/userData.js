@@ -5,6 +5,7 @@ export const userData = [
     username: "admin",
     password: "admin123",
     role: "admin",
+    level: "super",
   },
   {
     id: 2,

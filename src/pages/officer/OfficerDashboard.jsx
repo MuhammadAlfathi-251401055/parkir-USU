@@ -1,36 +1,16 @@
-import { useState } from "react";
 import { useParking } from "../../context/ParkingContext";
 import { useAuth } from "../../context/AuthContext";
 import PhotoInput from "../../components/PhotoInput";
 import StatusForm from "../../components/StatusForm";
 import VehicleStatus from "../../components/VehicleStatus";
+import UpdateInfo from "../../components/UpdateInfo";
 
 function OfficerDashboard() {
-  const {
-    parkingList,
-    sessionStatus,
-    sendReport,
-    notices,
-    updateParkingPhoto,
-  } = useParking();
+  const { parkingList, sessionStatus, updateParkingPhoto } = useParking();
   const { user } = useAuth();
-  const [message, setMessage] = useState("");
-  const [result, setResult] = useState(null);
-
-  // Pesan untuk petugas
-  const inbox = notices.filter((item) =>
-    ["all", String(user?.id)].includes(item.officerId),
-  );
 
   // Lokasi tugas petugas
   const parking = parkingList.find((item) => item.id === user?.parkingId);
-
-  const handleReport = (event) => {
-    event.preventDefault();
-    const sent = sendReport(message, user);
-    setResult(sent);
-    if (sent.success) setMessage("");
-  };
 
   return (
     <div className="space-y-6">
@@ -48,30 +28,13 @@ function OfficerDashboard() {
         </p>
       )}
 
-      {/* Pesan dari admin */}
-      {inbox.length > 0 && (
-        <section className="rounded-lg border border-mist-dark bg-mist-soft p-4">
-          <h2 className="font-bold text-ink">Pesan dari admin</h2>
-          <ul className="mt-2 max-h-48 space-y-3 overflow-y-auto">
-            {inbox.map((notice) => (
-              <li key={notice.id}>
-                <p className="text-sm break-words text-ink">
-                  {notice.message}
-                </p>
-                <p className="text-xs text-ink">{notice.createdAt}</p>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
       {/* Status lokasi tugas */}
       {parking ? (
         <section className="card space-y-4">
           <h2 className="font-bold text-ink">{parking.name}</h2>
           <VehicleStatus parking={parking} />
           <div className="text-xs text-muted">
-            <p>Pembaruan terakhir: {parking.updatedAt}</p>
+            <UpdateInfo parking={parking} />
             <p>Pembaruan oleh: {parking.officer}</p>
           </div>
           <StatusForm parking={parking} disabled={sessionStatus !== "active"} />
@@ -88,44 +51,10 @@ function OfficerDashboard() {
           <h2 className="font-bold text-ink">Foto lokasi</h2>
           <PhotoInput
             value={parking.photo}
-            onChange={(photo) => updateParkingPhoto(parking.id, photo, user)}
+            onChange={(photo) => updateParkingPhoto(parking.id, photo)}
           />
         </section>
       )}
-
-      {/* Pesan ke admin */}
-      <form
-        onSubmit={handleReport}
-        className="card space-y-3"
-      >
-        <label className="block font-bold text-ink">
-          Lapor masalah ke admin
-          <textarea
-            value={message}
-            onChange={(event) => {
-              setMessage(event.target.value);
-              setResult(null);
-            }}
-            maxLength={500}
-            rows={3}
-            className="field mt-2 font-normal"
-          />
-        </label>
-        {result && (
-          <p
-            role="status"
-            className={`text-sm ${result.success ? "text-brand" : "text-danger"}`}
-          >
-            {result.message}
-          </p>
-        )}
-        <button
-          type="submit"
-          className="btn btn-primary"
-        >
-          Kirim
-        </button>
-      </form>
     </div>
   );
 }

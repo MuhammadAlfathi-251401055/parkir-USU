@@ -1,10 +1,12 @@
-import { useNavigate, Outlet } from "react-router-dom";
+import { useNavigate, Outlet, useLocation } from "react-router-dom";
 import Navbar from "../components/Navbar";
+import ErrorBoundary from "../components/ErrorBoundary";
 import { useAuth } from "../context/AuthContext";
 
 function OfficerLayout() {
   const { logout } = useAuth();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
 
   const handleLogout = () => {
     logout();
@@ -18,6 +20,10 @@ function OfficerLayout() {
       end: true,
     },
     {
+      label: "Pesan",
+      path: "/officer/messages",
+    },
+    {
       label: "Keluar",
       exit: true,
       onClick: handleLogout,
@@ -25,13 +31,11 @@ function OfficerLayout() {
   ];
 
   return (
-    <div className="min-h-dvh bg-paper">
-      <Navbar title="Petugas" items={navigation} />
-
-      <main className="mx-auto w-full max-w-7xl px-4 py-5 pb-24 sm:px-6 md:pb-8">
+    <Navbar title="Petugas" items={navigation}>
+      <ErrorBoundary key={pathname}>
         <Outlet />
-      </main>
-    </div>
+      </ErrorBoundary>
+    </Navbar>
   );
 }
 

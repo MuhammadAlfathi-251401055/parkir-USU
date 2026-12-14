@@ -1,6 +1,7 @@
 import VehicleStatus from "./VehicleStatus";
 import Distance from "./Distance";
 import ParkingPhoto from "./ParkingPhoto";
+import UpdateInfo from "./UpdateInfo";
 
 function ParkingCard({ parking, onClick }) {
   return (
@@ -21,6 +22,9 @@ function ParkingCard({ parking, onClick }) {
 
       {/* Status kendaraan */}
       <VehicleStatus parking={parking} />
+      <div className="mt-3">
+        <UpdateInfo parking={parking} />
+      </div>
 
       {/* Tombol detail */}
       {onClick && (

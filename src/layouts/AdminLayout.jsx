@@ -1,14 +1,12 @@
-import { Outlet, useNavigate } from "react-router-dom";
+import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import Navbar from "../components/Navbar";
+import ErrorBoundary from "../components/ErrorBoundary";
 import { useAuth } from "../context/AuthContext";
-import { useParking } from "../context/ParkingContext";
 
 function AdminLayout() {
-  const { logout } = useAuth();
+  const { isSuperAdmin, logout } = useAuth();
   const navigate = useNavigate();
-  const openReports = useParking().reports.filter(
-    (report) => !report.done,
-  ).length;
+  const { pathname } = useLocation();
 
   const handleLogout = () => {
     logout();
@@ -30,9 +28,10 @@ function AdminLayout() {
       path: "/admin/users",
     },
     {
-      label: openReports ? `Pesan (${openReports})` : "Pesan",
+      label: "Pesan",
       path: "/admin/messages",
     },
+    ...(isSuperAdmin ? [{ label: "Log", path: "/admin/activity" }] : []),
     {
       label: "Keluar",
       exit: true,
@@ -41,13 +40,11 @@ function AdminLayout() {
   ];
 
   return (
-    <div className="min-h-dvh bg-paper">
-      <Navbar title="Admin" items={navigation} />
-
-      <main className="mx-auto w-full max-w-7xl px-4 py-5 pb-24 sm:px-6 md:pb-8">
+    <Navbar title={isSuperAdmin ? "Super Admin" : "Admin"} items={navigation}>
+      <ErrorBoundary key={pathname}>
         <Outlet />
-      </main>
-    </div>
+      </ErrorBoundary>
+    </Navbar>
   );
 }
 

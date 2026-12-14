@@ -3,6 +3,22 @@ import { useParking } from "../../context/ParkingContext";
 import { useAuth } from "../../context/AuthContext";
 import VehicleStatus from "../../components/VehicleStatus";
 import StatusForm from "../../components/StatusForm";
+import UpdateInfo from "../../components/UpdateInfo";
+import HistoryList from "../../components/HistoryList";
+import ConfirmDialog from "../../components/ConfirmDialog";
+
+// Riwayat baru dirender saat dibuka
+function History({ parkingId }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <details onToggle={(event) => setOpen(event.currentTarget.open)}>
+      <summary className="-ml-2 flex min-h-11 w-fit items-center rounded-lg px-2 text-sm font-semibold text-brand hover:bg-brand-soft">
+        Riwayat
+      </summary>
+      {open && <HistoryList parkingId={parkingId} />}
+    </details>
+  );
+}
 
 const confirmClass = {
   end: "btn-danger",
@@ -19,7 +35,7 @@ function AdminDashboard() {
     resetParkingData,
   } = useParking();
 
-  const { user } = useAuth();
+  const { isSuperAdmin } = useAuth();
   const [confirmation, setConfirmation] = useState(null);
 
   // Ringkasan kondisi parkir
@@ -43,8 +59,7 @@ function AdminDashboard() {
   const handleEndSession = () => {
     setConfirmation({
       title: "Akhiri Sesi Wisuda?",
-      message:
-        "Apakah kamu yakin ingin mengakhiri sesi wisuda? Petugas tidak akan bisa mengubah status parkir setelah sesi berakhir.",
+      message: "Petugas tidak bisa mengubah status parkir setelah sesi berakhir.",
       confirmText: "Ya, Akhiri Sesi",
       action: "end",
     });
@@ -53,8 +68,7 @@ function AdminDashboard() {
   const handleStartSession = () => {
     setConfirmation({
       title: "Mulai Sesi Wisuda?",
-      message:
-        "Apakah kamu yakin ingin memulai kembali sesi wisuda? Petugas akan bisa memperbarui status parkir.",
+      message: "Petugas akan bisa memperbarui status parkir lagi.",
       confirmText: "Ya, Mulai Sesi",
       action: "start",
     });
@@ -77,7 +91,7 @@ function AdminDashboard() {
     } else if (confirmation.action === "start") {
       startGraduationSession();
     } else if (confirmation.action === "reset") {
-      resetParkingData(user);
+      resetParkingData();
     }
 
     setConfirmation(null);
@@ -143,7 +157,7 @@ function AdminDashboard() {
           </p>
         </div>
 
-        <div className="space-y-4">
+        <div className="grid items-start gap-4 lg:grid-cols-2">
           {parkingList.map((parking) => (
             <article
               key={parking.id}
@@ -156,12 +170,7 @@ function AdminDashboard() {
               <VehicleStatus parking={parking} />
 
               <div className="mt-3 space-y-1 border-t border-line pt-3">
-                <div className="flex justify-between gap-3 text-xs">
-                  <span className="text-muted">Pembaruan terakhir</span>
-                  <span className="min-w-0 break-words text-right font-medium text-ink">
-                    {parking.updatedAt || "Belum diperbarui"}
-                  </span>
-                </div>
+                <UpdateInfo parking={parking} />
 
                 <div className="flex justify-between gap-3 text-xs">
                   <span className="text-muted">Pembaruan oleh</span>
@@ -179,6 +188,8 @@ function AdminDashboard() {
                   <StatusForm parking={parking} />
                 </div>
               </details>
+
+              <History parkingId={parking.id} />
             </article>
           ))}
         </div>
@@ -201,6 +212,7 @@ function AdminDashboard() {
           </p>
         </div>
 
+        {isSuperAdmin ? (
         <div className="flex flex-col gap-2 sm:flex-row">
           {sessionStatus === "active" ? (
             <button
@@ -229,66 +241,33 @@ function AdminDashboard() {
             Reset Status Parkir
           </button>
         </div>
+        ) : (
+          <p className="text-sm text-muted">
+            Hanya Super Admin yang dapat mengakhiri sesi wisuda atau mereset
+            status parkir.
+          </p>
+        )}
 
-        <p className="mt-3 text-xs leading-relaxed text-muted">
-          Akhiri sesi setelah kegiatan wisuda selesai. Reset status parkir untuk
-          mengosongkan semua lokasi, kemudian mulai kembali sesi jika
-          diperlukan.
-        </p>
+        {isSuperAdmin && (
+          <p className="mt-3 text-xs leading-relaxed text-muted">
+            Akhiri sesi setelah kegiatan wisuda selesai. Reset status parkir
+            untuk mengosongkan semua lokasi, kemudian mulai kembali sesi jika
+            diperlukan.
+          </p>
+        )}
       </section>
 
       {/* Modal Konfirmasi */}
       {confirmation && (
-        <div
-          className="fixed inset-0 z-100 flex items-center justify-center bg-black/50 px-4 py-6"
-          onClick={(event) => {
-            if (event.target === event.currentTarget) {
-              setConfirmation(null);
-            }
-          }}
+        <ConfirmDialog
+          title={confirmation.title}
+          confirmText={confirmation.confirmText}
+          tone={confirmClass[confirmation.action]}
+          onCancel={() => setConfirmation(null)}
+          onConfirm={handleConfirmAction}
         >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="confirmation-title"
-            aria-describedby="confirmation-message"
-            className="w-full max-w-sm rounded-lg bg-white p-6 shadow-xl"
-          >
-            <div className="text-center">
-              <h2
-                id="confirmation-title"
-                className="text-lg font-bold text-ink"
-              >
-                {confirmation.title}
-              </h2>
-
-              <p
-                id="confirmation-message"
-                className="mt-2 text-sm leading-relaxed text-muted"
-              >
-                {confirmation.message}
-              </p>
-            </div>
-
-            <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row">
-              <button
-                type="button"
-                onClick={() => setConfirmation(null)}
-                className="btn btn-neutral flex-1"
-              >
-                Batal
-              </button>
-
-              <button
-                type="button"
-                onClick={handleConfirmAction}
-                className={`btn flex-1 ${confirmClass[confirmation.action]}`}
-              >
-                {confirmation.confirmText}
-              </button>
-            </div>
-          </div>
-        </div>
+          <p>{confirmation.message}</p>
+        </ConfirmDialog>
       )}
     </div>
   );

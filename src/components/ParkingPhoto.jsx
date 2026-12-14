@@ -1,13 +1,19 @@
+import { useState } from "react";
+
 // Foto lokasi parkir
 function ParkingPhoto({ parking }) {
+  const [failed, setFailed] = useState("");
   const frame = "h-40 w-full rounded-lg sm:h-52";
 
-  if (parking.photo) {
+  if (parking.photo && failed !== parking.photo) {
     return (
       <img
         src={parking.photo}
         alt={`Foto ${parking.name}`}
         className={`${frame} object-cover`}
+        loading="lazy"
+        decoding="async"
+        onError={() => setFailed(parking.photo)}
       />
     );
   }
@@ -20,7 +26,7 @@ function ParkingPhoto({ parking }) {
       >
         P
       </span>
-      <span className="text-sm font-medium">Foto belum tersedia</span>
+      <span className="text-sm font-medium">{parking.photo ? "Foto gagal dimuat" : "Foto belum tersedia"}</span>
     </div>
   );
 }

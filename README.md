@@ -23,13 +23,20 @@ Website dirancang untuk membantu pengunjung memperoleh informasi mengenai status
 
 Setiap akun petugas memiliki satu lokasi parkir yang menjadi tanggung jawabnya.
 
-### 3. Administrator
-- Login sebagai administrator.
-- Melihat seluruh lokasi parkir.
-- Memantau status ketersediaan parkir.
-- Memantau informasi pembaruan status.
-- Mengakhiri dan memulai kembali sesi wisuda.
-- Mengatur ulang data parkir ke kondisi awal.
+### 3. Admin
+- Memantau dan memperbarui status seluruh lokasi parkir.
+- Mengelola lokasi parkir.
+- Mengubah akun sendiri.
+- Mengelola akun petugas hanya sesuai izin dari Super Admin.
+
+### 4. Super Admin
+- Hanya satu, tidak bisa dibuat ulang atau dihapus, dan hanya bisa diubah oleh dirinya sendiri.
+- Mengelola akun admin dan petugas.
+- Memberi izin admin (buat, lihat, ubah, hapus) untuk sebagian atau semua akun petugas.
+- Mengakhiri dan memulai sesi wisuda, serta mereset status parkir.
+- Melihat log aktivitas.
+
+Tempat wisuda tetap di Auditorium USU (diatur di `src/config.js`).
 
 ## Lokasi Parkir
 
@@ -125,7 +132,7 @@ Gunakan akun berikut untuk mencoba fitur administrator dan petugas lapangan.
 
 | Username | Password |
 |---|---|
-| admin | admin123 |
+| admin (Super Admin) | admin123 |
 
 ### Petugas Lapangan
 

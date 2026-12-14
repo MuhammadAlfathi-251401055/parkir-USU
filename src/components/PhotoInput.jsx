@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { PHOTO_MAX_BYTES } from "../config";
 import { resizeImage } from "../utils/image";
 
 // Input foto
@@ -11,10 +12,15 @@ function PhotoInput({ value, onChange }) {
     if (!file) return;
 
     setError("");
-    try {
-      onChange(await resizeImage(file));
-    } catch {
-      setError("Foto tidak bisa dibaca.");
+    if (file.size > PHOTO_MAX_BYTES) {
+      setError("Foto terlalu besar (maksimal 15 MB).");
+    } else {
+      try {
+        const result = onChange(await resizeImage(file));
+        if (result?.success === false) setError(result.message);
+      } catch {
+        setError("Foto tidak bisa dibaca.");
+      }
     }
     input.value = "";
   };

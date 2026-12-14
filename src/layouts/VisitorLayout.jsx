@@ -1,9 +1,14 @@
-import { Outlet } from "react-router-dom";
+import { Outlet, useLocation } from "react-router-dom";
 import Navbar from "../components/Navbar";
+import ErrorBoundary from "../components/ErrorBoundary";
 import useUserLocation from "../hooks/useUserLocation";
 
 function VisitorLayout() {
-  const location = useUserLocation();
+  const { pathname } = useLocation();
+  const showsDistance = ["/home", "/parking", "/guide"].some((path) =>
+    pathname.startsWith(path),
+  );
+  const location = useUserLocation(showsDistance);
   const navigation = [
     {
       label: "Beranda",
@@ -15,8 +20,21 @@ function VisitorLayout() {
       path: "/parking",
     },
     {
+      label: "Terdekat",
+      path: "/recommend",
+    },
+    {
+      label: "Bantuan",
+      path: "/support",
+    },
+    {
       label: "Panduan",
       path: "/guide",
+    },
+    {
+      label: "Privasi",
+      path: "/privacy",
+      aside: true,
     },
     {
       label: "Halaman Awal",
@@ -27,13 +45,11 @@ function VisitorLayout() {
   ];
 
   return (
-    <div className="min-h-dvh bg-paper">
-      <Navbar title="Parkir USU" items={navigation} />
-
-      <main className="mx-auto w-full max-w-7xl px-4 py-5 pb-24 sm:px-6 md:pb-8">
+    <Navbar title="Parkir USU" items={navigation}>
+      <ErrorBoundary key={pathname}>
         <Outlet context={location} />
-      </main>
-    </div>
+      </ErrorBoundary>
+    </Navbar>
   );
 }
 

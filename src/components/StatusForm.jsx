@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { useAuth } from "../context/AuthContext";
 import { useParking } from "../context/ParkingContext";
 
 const vehicles = [
@@ -9,7 +8,6 @@ const vehicles = [
 
 // Form ubah status parkir
 function StatusForm({ parking, disabled = false }) {
-  const { user } = useAuth();
   const { updateParkingStatus } = useParking();
   const initial = () => ({
     reason: "",
@@ -37,7 +35,7 @@ function StatusForm({ parking, disabled = false }) {
 
   const handleSubmit = (event) => {
     event.preventDefault();
-    setResult(updateParkingStatus(parking.id, form, user));
+    setResult(updateParkingStatus(parking.id, form));
   };
 
   const field = (name, label, props) => (
