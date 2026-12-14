@@ -11,7 +11,8 @@ const rowButton = "min-h-11 rounded-lg px-3";
 // Isian satu kolom form
 function Field({ field, form, onChange }) {
   const value = form[field.name];
-  const label = typeof field.label === "function" ? field.label(form) : field.label;
+  const label =
+    typeof field.label === "function" ? field.label(form) : field.label;
 
   if (field.render) return field.render(value, onChange);
 
@@ -36,7 +37,11 @@ function Field({ field, form, onChange }) {
     <label className="block text-sm font-medium text-muted">
       {label}
       {field.options ? (
-        <select className="field" value={value ?? ""} onChange={(event) => onChange(event.target.value)}>
+        <select
+          className="field"
+          value={value ?? ""}
+          onChange={(event) => onChange(event.target.value)}
+        >
           <option value="">Pilih…</option>
           {field.options.map(([option, text]) => (
             <option key={option} value={option}>
@@ -79,6 +84,7 @@ function CrudManager({
   const [notice, setNotice] = useState("");
   const [saving, setSaving] = useState(false);
   const [removing, setRemoving] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   const open = (values) => {
     setError("");
@@ -88,27 +94,65 @@ function CrudManager({
 
   const opened = form ? (form.id ?? "new") : null;
   const editing = items.find((item) => item.id === form?.id);
+
   useEffect(() => {
     if (opened === null) return;
+
     formRef.current?.scrollIntoView({ block: "nearest" });
     formRef.current?.querySelector("input")?.focus({ preventScroll: true });
   }, [opened]);
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+
+    if (saving) return;
+
     setSaving(true);
-    const result = await onSave(form);
-    setSaving(false);
-    if (!result.success) return setError(result.message);
-    setForm(null);
-    setNotice(result.message ?? "Perubahan disimpan.");
+    setError("");
+
+    try {
+      const result = await onSave(form);
+
+      if (!result.success) {
+        setError(result.message);
+        return;
+      }
+
+      setForm(null);
+      setNotice(result.message ?? "Perubahan disimpan.");
+    } catch (err) {
+      console.error("Gagal menyimpan data:", err);
+      setError("Terjadi kesalahan saat menyimpan data.");
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const handleDelete = () => {
-    const result = onDelete(removing.id);
-    setRemoving(null);
-    if (result.success && form?.id === removing.id) setForm(null);
-    setNotice(result.success ? `"${removing.name}" dihapus.` : result.message);
+  const handleDelete = async () => {
+    if (deleting || !removing) return;
+
+    setDeleting(true);
+
+    try {
+      const result = await onDelete(removing.id);
+
+      if (!result.success) {
+        setNotice(result.message || "Gagal menghapus data.");
+        return;
+      }
+
+      if (form?.id === removing.id) {
+        setForm(null);
+      }
+
+      setRemoving(null);
+      setNotice(`"${removing.name}" dihapus.`);
+    } catch (err) {
+      console.error("Gagal menghapus data:", err);
+      setNotice("Terjadi kesalahan saat menghapus data.");
+    } finally {
+      setDeleting(false);
+    }
   };
 
   return (
@@ -117,13 +161,20 @@ function CrudManager({
       <section>
         <div className="flex items-center justify-between gap-3">
           <h1 className="text-2xl font-bold text-ink">{title}</h1>
+
           {canAdd && (
-            <button type="button" onClick={() => open(emptyValues)} className="btn btn-primary">
+            <button
+              type="button"
+              onClick={() => open(emptyValues)}
+              className="btn btn-primary"
+            >
               Tambah
             </button>
           )}
         </div>
+
         {note && <p className="mt-2 text-sm text-muted">{note}</p>}
+
         <p role="status" className="text-sm text-brand not-empty:mt-2">
           {notice}
         </p>
@@ -131,8 +182,12 @@ function CrudManager({
 
       {/* Form */}
       {form && (
-        <form ref={formRef} onSubmit={handleSubmit} className="card space-y-4">
-          <h2 className="text-lg font-bold break-words text-ink">
+        <form
+          ref={formRef}
+          onSubmit={handleSubmit}
+          className="card space-y-4"
+        >
+          <h2 className="text-lg font-bold wrap-break-words text-ink">
             {editing ? `Ubah ${editing.name}` : `Tambah ${title.toLowerCase()}`}
           </h2>
 
@@ -145,7 +200,10 @@ function CrudManager({
                 form={form}
                 onChange={(value) => {
                   setError("");
-                  setForm((current) => current && { ...current, [field.name]: value });
+                  setForm(
+                    (current) =>
+                      current && { ...current, [field.name]: value },
+                  );
                 }}
               />
             ))}
@@ -157,10 +215,20 @@ function CrudManager({
           )}
 
           <div className="flex gap-2">
-            <button type="submit" disabled={saving} className="btn btn-primary flex-1 sm:flex-none">
+            <button
+              type="submit"
+              disabled={saving}
+              className="btn btn-primary flex-1 sm:flex-none"
+            >
               {saving ? "Menyimpan…" : "Simpan"}
             </button>
-            <button type="button" onClick={() => setForm(null)} className="btn btn-neutral flex-1 sm:flex-none">
+
+            <button
+              type="button"
+              onClick={() => setForm(null)}
+              disabled={saving}
+              className="btn btn-neutral flex-1 sm:flex-none"
+            >
               Batal
             </button>
           </div>
@@ -169,16 +237,29 @@ function CrudManager({
 
       {/* Daftar */}
       <ul className="divide-y divide-line rounded-lg border border-line bg-white">
-        {items.length === 0 && <li className="p-4 text-sm text-muted">Belum ada data.</li>}
+        {items.length === 0 && (
+          <li className="p-4 text-sm text-muted">Belum ada data.</li>
+        )}
+
         {items.map((item) => (
-          <li key={item.id} className="flex items-center justify-between gap-3 p-4">
-            <div className="min-w-0 break-words">
+          <li
+            key={item.id}
+            className="flex items-center justify-between gap-3 p-4"
+          >
+            <div className="min-w-0 wrap-break-words">
               <p className="text-sm font-semibold text-ink">
                 {item.name}
-                {mark(item) && <span className="font-normal text-muted"> ({mark(item)})</span>}
+                {mark(item) && (
+                  <span className="font-normal text-muted">
+                    {" "}
+                    ({mark(item)})
+                  </span>
+                )}
               </p>
+
               <p className="mt-1 text-xs text-muted">{describe(item)}</p>
             </div>
+
             <div className="-mr-3 flex shrink-0 text-sm font-semibold">
               {canEdit(item) && (
                 <button
@@ -190,6 +271,7 @@ function CrudManager({
                   Ubah
                 </button>
               )}
+
               {canDelete(item) && (
                 <button
                   type="button"
@@ -208,8 +290,10 @@ function CrudManager({
       {removing && (
         <ConfirmDialog
           title={`Hapus "${removing.name}"?`}
-          confirmText="Hapus"
-          onCancel={() => setRemoving(null)}
+          confirmText={deleting ? "Menghapus…" : "Hapus"}
+          onCancel={() => {
+            if (!deleting) setRemoving(null);
+          }}
           onConfirm={handleDelete}
         >
           <p>Data yang sudah dihapus tidak bisa dikembalikan.</p>

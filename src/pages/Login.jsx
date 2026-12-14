@@ -2,7 +2,6 @@ import { useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 
 import { useAuth } from "../context/AuthContext";
-import { canHash, HASH_REQUIRED } from "../utils/crypto";
 import BackLink from "../components/BackLink";
 
 function Login() {
@@ -61,7 +60,7 @@ function Login() {
   };
 
   return (
-    <main className="h-dvh overflow-y-auto bg-paper [scrollbar-gutter:stable]">
+    <main className="h-dvh overflow-y-auto bg-paper scrollbar-gutter:stable">
       <div className="flex min-h-full items-center justify-center px-5 py-10">
         <div className="w-full max-w-md">
 
@@ -76,11 +75,6 @@ function Login() {
 
           {/* Form Login */}
           <section className="card sm:p-8">
-            {!canHash() && (
-              <p role="alert" className="mb-5 text-sm text-danger">
-                {HASH_REQUIRED}
-              </p>
-            )}
             <form onSubmit={handleSubmit} className="space-y-5">
 
               {/* Username */}

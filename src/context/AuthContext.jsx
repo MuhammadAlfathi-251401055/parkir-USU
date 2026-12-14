@@ -1,319 +1,218 @@
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
-
-import { useParking } from "./ParkingContext";
-import { cleanText, validateUser } from "../utils/validate";
-import { load, useStored } from "../utils/store";
-import { canHash, HASH_REQUIRED, makeCredential, verifyPassword } from "../utils/crypto";
 import {
-  ACCOUNTS_KEY,
-  can,
-  migrateAccounts,
-  parseAccounts,
-  publicUser,
-  readSession,
-  sessionUser,
-  updateAccounts,
-  writeSession,
-} from "../utils/accounts";
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
+
+import { supabase } from "../lib/supabase";
 import { logActivity } from "../utils/activity";
 
 const AuthContext = createContext(null);
 
-const DENIED = { success: false, message: "Akses ditolak." };
-const EXPIRED = { success: false, message: "Sesi berakhir. Silakan login ulang." };
-const NOT_FOUND = { success: false, message: "Akun tidak ditemukan." };
-const FULL = { success: false, message: "Penyimpanan penuh atau diblokir." };
-
-// Pembatas percobaan login
-const GUARD_KEY = "parking_login_guard";
-const MAX_FAILS = 5;
-const LOCK_MS = 30 * 1000;
-
-const readGuard = () => {
-  try {
-    return JSON.parse(localStorage.getItem(GUARD_KEY)) ?? {};
-  } catch {
-    return {};
-  }
+const DENIED = {
+  success: false,
+  message: "Fitur pengelolaan akun sedang dalam proses integrasi.",
 };
 
-const writeGuard = (guard) => {
-  try {
-    if (guard) localStorage.setItem(GUARD_KEY, JSON.stringify(guard));
-    else localStorage.removeItem(GUARD_KEY);
-  } catch {
-    // Pembatas tidak tersimpan.
-  }
-};
+const getEmail = (username) =>
+  `${String(username ?? "").trim().toLowerCase()}@parkir-usu.example.com`;
 
-const lockSeconds = () => {
-  const left = (readGuard().until ?? 0) - Date.now();
-  return left > 0 ? Math.ceil(left / 1000) : 0;
-};
+const mapProfile = (profile) => ({
+  id: profile.id,
+  name: profile.name,
+  username: profile.username,
+  role: profile.role,
+  parkingId: profile.parking_id,
+});
 
-const noteFailure = () => {
-  const { count = 0, until = 0 } = readGuard();
-  const next = until > Date.now() ? count : count + 1;
+async function getProfile(userId) {
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("id, name, username, role, parking_id")
+    .eq("id", userId)
+    .single();
 
-  writeGuard(
-    next >= MAX_FAILS
-      ? { count: 0, until: Date.now() + LOCK_MS }
-      : { count: next },
-  );
-};
+  if (error) throw error;
 
-// Hak akses penyimpanan akun
-function authorize(actor, values, list) {
-  if (!actor) return EXPIRED;
-
-  // Hanya Admin yang dapat membuat akun.
-  if (values.id == null) {
-    return actor.role === "admin" && values.role === "officer"
-      ? null
-      : DENIED;
-  }
-
-  const target = list.find((item) => item.id === values.id);
-  if (!target) return NOT_FOUND;
-
-  return can(actor, "update", target) ? null : DENIED;
-}
-
-// Admin dapat mengelola akun petugas tanpa pengaturan izin tambahan.
-const effectiveInput = (actor, values, list) => {
-  const existing = list.find((item) => item.id === values.id);
-
-  if (existing?.role !== "admin") return values;
-
-  // Akun Admin tidak dapat diubah menjadi role lain.
-  const { name, username, password } = values;
-
-  return {
-    ...existing,
-    name,
-    username,
-    password,
-  };
-};
-
-const roleName = ({ role }) =>
-  role === "officer" ? "Petugas" : "Admin";
-
-// Simpan daftar akun
-function storeAccounts(change) {
-  try {
-    return updateAccounts(change) ? null : FULL;
-  } catch (error) {
-    return { success: false, message: error.message };
-  }
+  return mapProfile(data);
 }
 
 export function AuthProvider({ children }) {
-  const { parkingList } = useParking();
-  const rawUsers = useStored(ACCOUNTS_KEY, parseAccounts);
-  const [session, setSession] = useState(readSession);
+  const [user, setUser] = useState(null);
+  const [users, setUsers] = useState([]);
+  const [loading, setLoading] = useState(true);
 
-  const users = useMemo(() => rawUsers.map(publicUser), [rawUsers]);
-
-  const user = session
-    ? users.find((item) => item.id === session.id) ?? null
-    : null;
-
-  // Sesi berakhir otomatis
   useEffect(() => {
-    if (!session) return;
+    let active = true;
 
-    const timer = setTimeout(() => {
-      logActivity(sessionUser(), "logout", "Sesi berakhir");
-      writeSession(null);
-      setSession(null);
-    }, Math.max(0, session.exp - Date.now()));
+    const loadSession = async () => {
+      const { data, error } = await supabase.auth.getSession();
 
-    return () => clearTimeout(timer);
-  }, [session]);
+      if (error || !data.session) {
+        if (active) {
+          setUser(null);
+          setLoading(false);
+        }
+        return;
+      }
 
-  // Proses login
+      try {
+        const profile = await getProfile(data.session.user.id);
+
+        if (active) setUser(profile);
+      } catch (error) {
+        console.error("Gagal memuat profil:", error.message);
+        await supabase.auth.signOut();
+
+        if (active) setUser(null);
+      }
+
+      if (active) setLoading(false);
+    };
+
+    loadSession();
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_OUT" || !session) {
+        setUser(null);
+        setLoading(false);
+        return;
+      }
+
+      if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED") {
+        Promise.resolve().then(async () => {
+          try {
+            const profile = await getProfile(session.user.id);
+
+            if (active) setUser(profile);
+          } catch (error) {
+            console.error("Gagal memuat profil:", error.message);
+
+            if (active) setUser(null);
+          } finally {
+            if (active) setLoading(false);
+          }
+        });
+      }
+    });
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, []);
+
+  // Login menggunakan username dan password.
   const login = async (username, password) => {
-    if (!canHash()) {
-      return { success: false, message: HASH_REQUIRED };
-    }
+    const normalizedUsername = String(username ?? "").trim().toLowerCase();
 
-    const wait = lockSeconds();
-
-    if (wait) {
+    if (!normalizedUsername || !password) {
       return {
         success: false,
-        message: `Terlalu banyak percobaan. Coba lagi dalam ${wait} detik.`,
+        message: "Username dan password wajib diisi.",
       };
     }
 
-    const name = String(username ?? "").trim().toLowerCase();
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: getEmail(normalizedUsername),
+      password,
+    });
 
-    const find = () =>
-      load(ACCOUNTS_KEY, parseAccounts).find(
-        (item) => item.username.toLowerCase() === name,
-      );
-
-    let found = find();
-
-    if (found && !found.hash) {
-      await migrateAccounts();
-      found = find();
-
-      if (found && !found.hash) {
-        return {
-          success: false,
-          message: "Akun ini belum bisa diamankan. Muat ulang halaman lalu coba lagi.",
-        };
-      }
-    }
-
-    if (!found || !(await verifyPassword(found, password))) {
-      noteFailure();
-      logActivity(
-        null,
-        "login_failed",
-        `Username: ${cleanText(username, 40)}`,
-      );
-
+    if (error) {
       return {
         success: false,
         message: "Username atau password tidak sesuai.",
       };
     }
 
-    writeGuard(null);
-    setSession(writeSession(found.id));
-    logActivity(publicUser(found), "login");
+    try {
+      const profile = await getProfile(data.user.id);
 
-    return {
-      success: true,
-      user: publicUser(found),
-    };
-  };
+      setUser(profile);
 
-  // Tambah dan ubah akun
-  const saveUser = async (values) => {
-    let actor = sessionUser();
-    let list = load(ACCOUNTS_KEY, parseAccounts);
+      await logActivity(profile, "login");
 
-    const denied = authorize(actor, values, list);
-    if (denied) return denied;
+      return {
+        success: true,
+        user: profile,
+      };
+    } catch (profileError) {
+      console.error("Gagal memuat profil:", profileError.message);
 
-    const first = validateUser(
-      effectiveInput(actor, values, list),
-      list,
-      parkingList,
-    );
+      await supabase.auth.signOut();
 
-    if (!first.data) {
-      return { success: false, message: first.message };
-    }
-
-    let cred = null;
-
-    if (first.password) {
-      if (!canHash()) {
-        return { success: false, message: HASH_REQUIRED };
-      }
-
-      try {
-        cred = await makeCredential(first.password);
-      } catch {
-        return {
-          success: false,
-          message: "Password gagal diproses. Coba lagi.",
-        };
-      }
-    }
-
-    // Periksa ulang setelah hashing
-    actor = sessionUser();
-    list = load(ACCOUNTS_KEY, parseAccounts);
-
-    const stale = authorize(actor, values, list);
-    if (stale) return stale;
-
-    const { data, message } = validateUser(
-      effectiveInput(actor, values, list),
-      list,
-      parkingList,
-    );
-
-    if (!data) {
-      return { success: false, message };
-    }
-
-    const before = list.find((item) => item.id === values.id);
-    const id = before?.id ?? Date.now();
-
-    const failed = storeAccounts((items) =>
-      before
-        ? items.map((item) =>
-            item.id === id
-              ? { ...(cred ? publicUser(item) : item), ...data, ...cred }
-              : item,
-          )
-        : [...items, { id, ...data, ...cred }],
-    );
-
-    if (failed) return failed;
-
-    logActivity(
-      actor,
-      before ? "user_edit" : "user_create",
-      `${data.username} (${roleName(data)})${cred && before ? ", password diganti" : ""}`,
-    );
-
-    return {
-      success: true,
-      message: before
-        ? "Perubahan disimpan."
-        : "Akun petugas berhasil dibuat.",
-    };
-  };
-
-  // Hapus akun
-  const deleteUser = (id) => {
-    const actor = sessionUser();
-    if (!actor) return EXPIRED;
-
-    const list = load(ACCOUNTS_KEY, parseAccounts);
-    const target = list.find((item) => item.id === id);
-
-    if (!target) return NOT_FOUND;
-
-    if (!can(actor, "delete", target)) {
       return {
         success: false,
-        message: "Akun ini tidak bisa dihapus.",
+        message: "Profil akun tidak ditemukan. Hubungi Admin.",
+      };
+    }
+  };
+
+  // Logout dari Supabase.
+  const logout = async () => {
+    if (user) {
+      await logActivity(user, "logout");
+    }
+
+    const { error } = await supabase.auth.signOut();
+
+    if (error) {
+      return {
+        success: false,
+        message: "Gagal logout. Silakan coba kembali.",
       };
     }
 
-    const failed = storeAccounts((items) =>
-      items.filter((item) => item.id !== id),
-    );
-
-    if (failed) return failed;
-
-    logActivity(actor, "user_delete", `${target.username} (${roleName(target)})`);
+    setUser(null);
 
     return { success: true };
   };
 
-  // Proses logout
-  const logout = () => {
-    logActivity(sessionUser(), "logout");
-    writeSession(null);
-    setSession(null);
-  };
+  // Memuat daftar profil untuk halaman Admin.
+  useEffect(() => {
+    let active = true;
+
+    const loadUsers = async () => {
+      if (user?.role !== "admin") {
+        setUsers([]);
+        return;
+      }
+
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("id, name, username, role, parking_id")
+        .order("name");
+
+      if (error) {
+        console.error("Gagal memuat daftar akun:", error.message);
+        return;
+      }
+
+      if (active) {
+        setUsers(data.map(mapProfile));
+      }
+    };
+
+    loadUsers();
+
+    return () => {
+      active = false;
+    };
+  }, [user]);
+
+  const saveUser = async () => DENIED;
+  const deleteUser = () => DENIED;
 
   const value = {
     user,
+    users,
     isAuthenticated: Boolean(user),
+    loading,
     login,
     logout,
-    users,
     saveUser,
     deleteUser,
   };
@@ -325,7 +224,6 @@ export function AuthProvider({ children }) {
   );
 }
 
-// Hook autentikasi
 export function useAuth() {
   const context = useContext(AuthContext);
 

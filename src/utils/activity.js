@@ -1,7 +1,6 @@
-import { newId } from "./id";
-import { jsonList, update, useStored } from "./store";
+import { useEffect, useState } from "react";
+import { supabase } from "../lib/supabase";
 
-export const ACTIVITY_KEY = "parking_activity";
 export const ACTIVITY_LIMIT = 300;
 
 export const ACTION_LABELS = {
@@ -23,29 +22,86 @@ export const ACTION_LABELS = {
   permission: "Ubah hak akses",
 };
 
-const parseActivity = jsonList(
-  () => [],
-  (e) =>
-    typeof e?.id === "string" &&
-    typeof e.at === "string" &&
-    typeof e.action === "string",
-);
+export async function logActivity(actor, action, detail = "") {
+  if (!actor?.id) return false;
 
-// Catat aktivitas
-export function logActivity(actor, action, detail = "") {
-  const entry = {
-    id: newId(),
-    at: new Date().toISOString(),
-    by: actor
-      ? { id: actor.id, name: actor.name, role: actor.role }
-      : null,
-    action,
-    detail: String(detail).slice(0, 200),
-  };
+  const { error } = await supabase
+    .from("activity_logs")
+    .insert({
+      actor_id: actor.id,
+      actor_name: actor.name,
+      actor_role: actor.role,
+      action,
+      detail: String(detail).slice(0, 200),
+    });
 
-  return update(ACTIVITY_KEY, parseActivity, (list) =>
-    [entry, ...list].slice(0, ACTIVITY_LIMIT),
-  );
+  if (error) {
+    console.error("Gagal menyimpan aktivitas:", error.message);
+    return false;
+  }
+
+  return true;
 }
 
-export const useActivity = () => useStored(ACTIVITY_KEY, parseActivity);
+const mapActivity = (entry) => ({
+  id: entry.id,
+  at: entry.created_at,
+  by: entry.actor_id
+    ? {
+        id: entry.actor_id,
+        name: entry.actor_name,
+        role: entry.actor_role,
+      }
+    : null,
+  action: entry.action,
+  detail: entry.detail ?? "",
+});
+
+export function useActivity() {
+  const [entries, setEntries] = useState([]);
+
+  useEffect(() => {
+    let active = true;
+
+    const fetchActivities = async () => {
+      const { data, error } = await supabase
+        .from("activity_logs")
+        .select(
+          "id, actor_id, actor_name, actor_role, action, detail, created_at",
+        )
+        .order("created_at", { ascending: false })
+        .limit(ACTIVITY_LIMIT);
+
+      if (error) {
+        console.error("Gagal memuat aktivitas:", error.message);
+        return;
+      }
+
+      if (active) {
+        setEntries(data.map(mapActivity));
+      }
+    };
+
+    fetchActivities();
+
+    const channel = supabase
+      .channel("activity-logs-realtime")
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "activity_logs",
+        },
+        fetchActivities,
+      )
+      .subscribe();
+
+    return () => {
+      active = false;
+      supabase.removeChannel(channel);
+    };
+  }, []);
+
+  return entries;
+}

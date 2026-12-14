@@ -9,6 +9,7 @@ const vehicles = [
 // Form ubah status parkir
 function StatusForm({ parking, disabled = false }) {
   const { updateParkingStatus } = useParking();
+
   const initial = () => ({
     reason: "",
     carCount: "",
@@ -16,11 +17,17 @@ function StatusForm({ parking, disabled = false }) {
     statusNote: "",
     ...parking,
   });
+
   const snapshot = JSON.stringify(parking);
   const [source, setSource] = useState(snapshot);
   const [form, setForm] = useState(initial);
   const [result, setResult] = useState(null);
-  const closed = [form.carStatus, form.motorcycleStatus].includes("closed");
+  const [saving, setSaving] = useState(false);
+
+  const closed = [
+    form.carStatus,
+    form.motorcycleStatus,
+  ].includes("closed");
 
   // Sinkronisasi form
   if (source !== snapshot) {
@@ -33,9 +40,26 @@ function StatusForm({ parking, disabled = false }) {
     setForm({ ...form, [name]: value });
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
-    setResult(updateParkingStatus(parking.id, form));
+
+    if (saving) return;
+
+    setSaving(true);
+    setResult(null);
+
+    try {
+      const response = await updateParkingStatus(parking.id, form);
+      setResult(response);
+    } catch (error) {
+      console.error("Gagal memperbarui status:", error);
+      setResult({
+        success: false,
+        message: "Terjadi kesalahan saat menyimpan status.",
+      });
+    } finally {
+      setSaving(false);
+    }
   };
 
   const field = (name, label, props) => (
@@ -52,7 +76,10 @@ function StatusForm({ parking, disabled = false }) {
 
   return (
     <form onSubmit={handleSubmit}>
-      <fieldset disabled={disabled} className="space-y-4">
+      <fieldset
+        disabled={disabled || saving}
+        className="space-y-4"
+      >
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {vehicles.map(([status, count, vehicle]) => (
             <div key={status} className="space-y-4">
@@ -68,12 +95,14 @@ function StatusForm({ parking, disabled = false }) {
                     <option value="available">Tersedia</option>
                     <option value="almost_full">Hampir Penuh</option>
                   </optgroup>
+
                   <optgroup label="Tidak bisa dipakai">
                     <option value="full">Penuh</option>
                     <option value="closed">Ditutup</option>
                   </optgroup>
                 </select>
               </label>
+
               {field(count, `Perkiraan jumlah ${vehicle} (opsional)`, {
                 type: "number",
                 min: 0,
@@ -84,12 +113,15 @@ function StatusForm({ parking, disabled = false }) {
         </div>
 
         {closed && field("reason", "Alasan ditutup", { maxLength: 200 })}
+
         {field("statusNote", "Catatan (opsional)", { maxLength: 200 })}
 
         {result && (
           <p
             role="status"
-            className={`text-sm ${result.success ? "text-brand" : "text-danger"}`}
+            className={`text-sm ${
+              result.success ? "text-brand" : "text-danger"
+            }`}
           >
             {result.message}
           </p>
@@ -97,9 +129,10 @@ function StatusForm({ parking, disabled = false }) {
 
         <button
           type="submit"
+          disabled={saving || disabled}
           className="btn btn-primary"
         >
-          Simpan Status
+          {saving ? "Menyimpan..." : "Simpan Status"}
         </button>
       </fieldset>
     </form>

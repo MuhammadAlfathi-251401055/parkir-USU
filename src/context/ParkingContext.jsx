@@ -1,8 +1,14 @@
-import { createContext, useContext } from "react";
-import { parkingData } from "../data/parkingData";
-import { DUPLICATE_WINDOW_MS, HISTORY_LIMIT } from "../config";
-import { jsonList, load, update, useStored, save } from "../utils/store";
-import { isAdmin, sessionUser } from "../utils/accounts";
+
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
+
+import { supabase } from "../lib/supabase";
+import { DUPLICATE_WINDOW_MS } from "../config";
 import { logActivity } from "../utils/activity";
 import { statusLabel } from "../utils/status";
 import { toTime } from "../utils/time";
@@ -10,56 +16,16 @@ import { validateParking, validateStatus } from "../utils/validate";
 
 const ParkingContext = createContext(null);
 
-const STORAGE_KEYS = {
-  parking: "parking_data_v3",
-  session: "parking_session_status_v2",
-  history: "parking_history_v2",
-};
-
-const STORAGE_FULL = "Penyimpanan penuh atau diblokir. Perubahan tidak disimpan.";
 const DENIED = { success: false, message: "Akses ditolak." };
-const EXPIRED = { success: false, message: "Sesi berakhir. Silakan login ulang." };
-const NOT_FOUND = { success: false, message: "Lokasi parkir tidak ditemukan." };
-
-const getInitialParkingData = () =>
-  parkingData.map((parking) => ({ ...parking }));
-
-const parseSavedList = jsonList(getInitialParkingData);
-
-// Waktu pembaruan dalam format ISO
-const normalizeTime = (value) => {
-  const at = toTime(value);
-  return Number.isNaN(at) ? "Belum diperbarui" : new Date(at).toISOString();
+const EXPIRED = {
+  success: false,
+  message: "Sesi berakhir. Silakan login ulang.",
+};
+const NOT_FOUND = {
+  success: false,
+  message: "Lokasi parkir tidak ditemukan.",
 };
 
-const parseParking = (raw, drop) => {
-  if (raw === null) return getInitialParkingData();
-
-  return parseSavedList(raw, drop)
-    .map((parking) => {
-      const updatedAt = normalizeTime(parking.updatedAt);
-
-      return {
-        // Data tersimpan
-        ...parkingData.find((item) => item.id === parking.id),
-        ...parking,
-        officer: parking.officer || "Belum ada petugas",
-        updatedAt,
-        ...(updatedAt === "Belum diperbarui" && {
-          carStatus: "empty",
-          motorcycleStatus: "empty",
-        }),
-      };
-    })
-    .filter((parking) => parking.id != null && typeof parking.name === "string");
-};
-
-const parseSession = (raw) => (raw === "ended" ? "ended" : "active");
-const parseHistory = jsonList(
-  () => [],
-  (entry) => entry?.parkingId != null && (!entry.next || Boolean(entry.prev)),
-);
-// Bagian status yang dicatat di riwayat
 const snapshot = (item) => ({
   carStatus: item.carStatus,
   motorcycleStatus: item.motorcycleStatus,
@@ -69,89 +35,317 @@ const snapshot = (item) => ({
   statusNote: item.statusNote ?? "",
 });
 
-// Catat riwayat
-function addHistory(records, user) {
-  const at = new Date().toISOString();
-  const by = { id: user?.id, name: user?.name, role: user?.role };
+const mapParking = (item) => ({
+  id: item.id,
+  name: item.name,
+  lat: Number(item.lat),
+  lng: Number(item.lng),
+  carStatus: item.car_status,
+  motorcycleStatus: item.motorcycle_status,
+  carCount: item.car_count ?? "",
+  motorCount: item.motor_count ?? "",
+  notes: item.notes ?? "",
+  reason: item.reason ?? "",
+  statusNote: item.status_note ?? "",
+  photo: item.photo ?? "",
+  officer: item.officer_name ?? "Belum ada petugas",
+  updatedAt: item.updated_at ?? "Belum diperbarui",
+});
 
-  return update(STORAGE_KEYS.history, parseHistory, (current) => {
-    const counts = {};
-    return [
-      ...records.map((record, index) => ({
-        id: `${Date.now()}-${record.parkingId}-${index}`,
-        at,
-        by,
-        ...record,
-      })),
-      ...current,
-    ].filter((entry) => {
-      counts[entry.parkingId] = (counts[entry.parkingId] ?? 0) + 1;
-      return counts[entry.parkingId] <= HISTORY_LIMIT;
-    });
-  });
+const mapHistory = (item) => ({
+  id: item.id,
+  parkingId: item.parking_id,
+  action: item.action,
+  prev: item.prev,
+  next: item.next,
+  at: item.created_at,
+  by: {
+    id: item.actor_id,
+    name: item.actor_name,
+    role: item.actor_role,
+  },
+});
+
+async function getCurrentActor() {
+  const { data: authData, error: authError } =
+    await supabase.auth.getUser();
+
+  if (authError || !authData.user) return null;
+
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("id, name, username, role, parking_id")
+    .eq("id", authData.user.id)
+    .single();
+
+  if (error || !data) return null;
+
+  return {
+    id: data.id,
+    name: data.name,
+    username: data.username,
+    role: data.role,
+    parkingId: data.parking_id,
+  };
 }
 
-const saveParkingList = (change) =>
-  update(STORAGE_KEYS.parking, parseParking, change);
+async function insertHistory(records, actor) {
+  if (!records.length || !actor) return false;
+
+  const entries = records.map((record) => ({
+    parking_id: record.parkingId,
+    action: record.action,
+    prev: record.prev ?? null,
+    next: record.next ?? null,
+    actor_id: actor.id,
+    actor_name: actor.name,
+    actor_role: actor.role,
+  }));
+
+  const { error } = await supabase
+    .from("parking_history")
+    .insert(entries);
+
+  if (error) {
+    console.error("Gagal menyimpan riwayat:", error.message);
+    return false;
+  }
+
+  return true;
+}
+
+// Upload foto ke Supabase Storage.
+async function uploadParkingPhoto(parkingId, photo) {
+  if (!photo) return null;
+
+  if (!photo.startsWith("data:image/")) {
+    return photo;
+  }
+
+  const response = await fetch(photo);
+
+  if (!response.ok) {
+    throw new Error("Gagal membaca file foto.");
+  }
+
+  const blob = await response.blob();
+  const extension = blob.type.split("/")[1] || "jpg";
+  const filePath = `${parkingId}/${Date.now()}.${extension}`;
+
+  // Identitas pengguna untuk pemeriksaan upload.
+  const { data: authData, error: authError } =
+    await supabase.auth.getUser();
+
+  console.log("DEBUG UPLOAD FOTO:", {
+    userId: authData?.user?.id,
+    authError: authError?.message,
+    parkingId,
+    filePath,
+    bucket: "parking-photos",
+    contentType: blob.type,
+  });
+
+  if (authError || !authData?.user) {
+    throw new Error(
+      authError?.message || "Sesi pengguna tidak ditemukan.",
+    );
+  }
+
+  const { data: uploadData, error } = await supabase.storage
+    .from("parking-photos")
+    .upload(filePath, blob, {
+      contentType: blob.type,
+      upsert: false,
+    });
+
+  if (error) {
+    console.error("DETAIL ERROR STORAGE:", {
+      message: error.message,
+      name: error.name,
+      statusCode: error.statusCode,
+      error: error.error,
+      filePath,
+      userId: authData.user.id,
+    });
+
+    throw error;
+  }
+
+  console.log("UPLOAD FOTO BERHASIL:", uploadData);
+
+  const { data } = supabase.storage
+    .from("parking-photos")
+    .getPublicUrl(filePath);
+
+  return data.publicUrl;
+}
 
 export function ParkingProvider({ children }) {
-  const parkingList = useStored(STORAGE_KEYS.parking, parseParking);
-  const sessionStatus = useStored(STORAGE_KEYS.session, parseSession);
-  const history = useStored(STORAGE_KEYS.history, parseHistory);
+  const [parkingList, setParkingList] = useState([]);
+  const [sessionStatus, setSessionStatus] = useState("active");
+  const [history, setHistory] = useState([]);
 
-  // Ubah status
-  const updateParkingStatus = (id, values) => {
-    const user = sessionUser();
+  const loadParkingData = useCallback(async () => {
+    const [parkingResult, sessionResult, historyResult] =
+      await Promise.all([
+        supabase
+          .from("parking_locations")
+          .select("*")
+          .order("id"),
+
+        supabase
+          .from("app_settings")
+          .select("value")
+          .eq("key", "graduation_session")
+          .maybeSingle(),
+
+        supabase
+          .from("parking_history")
+          .select("*")
+          .order("created_at", { ascending: false })
+          .limit(600),
+      ]);
+
+    if (parkingResult.error) {
+      console.error(
+        "Gagal memuat lokasi parkir:",
+        parkingResult.error.message,
+      );
+    } else {
+      setParkingList(parkingResult.data.map(mapParking));
+    }
+
+    if (sessionResult.error) {
+      console.error(
+        "Gagal memuat sesi wisuda:",
+        sessionResult.error.message,
+      );
+    } else {
+      setSessionStatus(
+        sessionResult.data?.value?.status === "ended"
+          ? "ended"
+          : "active",
+      );
+    }
+
+    if (historyResult.error) {
+      console.error(
+        "Gagal memuat riwayat parkir:",
+        historyResult.error.message,
+      );
+    } else {
+      setHistory(historyResult.data.map(mapHistory));
+    }
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+
+    supabase.auth.getSession().then(() => {
+      if (active) {
+        loadParkingData();
+      }
+    });
+
+    const channel = supabase
+      .channel("parking-data-realtime")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "parking_locations" },
+        loadParkingData,
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "parking_history" },
+        loadParkingData,
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "app_settings" },
+        loadParkingData,
+      )
+      .subscribe();
+
+    return () => {
+      active = false;
+      supabase.removeChannel(channel);
+    };
+  }, [loadParkingData]);
+
+  const updateParkingStatus = async (id, values) => {
+    const user = await getCurrentActor();
+
     if (!user) return EXPIRED;
-    const admin = isAdmin(user);
 
-    if (!admin && (user.role !== "officer" || user.parkingId !== id)) {
+    const allowed =
+      user.role === "admin" ||
+      (user.role === "officer" && Number(user.parkingId) === Number(id));
+
+    if (!allowed) {
       return {
         success: false,
         message: "Anda hanya dapat mengubah lokasi tugas Anda.",
       };
     }
-    if (!admin && load(STORAGE_KEYS.session, parseSession) !== "active") {
-      return { success: false, message: "Sesi wisuda telah berakhir." };
+
+    if (
+      user.role !== "admin" &&
+      sessionStatus !== "active"
+    ) {
+      return {
+        success: false,
+        message: "Sesi wisuda telah berakhir.",
+      };
     }
 
     const { data, message } = validateStatus(values);
+
     if (!data) return { success: false, message };
 
-    let previous;
-    let unchanged = false;
-    const saved = saveParkingList((list) => {
-      previous = list.find((item) => item.id === id);
-      if (!previous) return list;
+    const previous = parkingList.find(
+      (item) => Number(item.id) === Number(id),
+    );
 
-      // Abaikan kirim ulang
-      unchanged =
-        previous.officer === user.name &&
-        Date.now() - toTime(previous.updatedAt) < DUPLICATE_WINDOW_MS &&
-        JSON.stringify(snapshot(previous)) === JSON.stringify(snapshot(data));
-      if (unchanged) return list;
+    if (!previous) return NOT_FOUND;
 
-      return list.map((item) =>
-        item.id === id
-          ? {
-              ...item,
-              ...data,
-              officer: user.name,
-              updatedAt: new Date().toISOString(),
-            }
-          : item,
-      );
-    });
+    const unchanged =
+      previous.officer === user.name &&
+      Date.now() - toTime(previous.updatedAt) < DUPLICATE_WINDOW_MS &&
+      JSON.stringify(snapshot(previous)) ===
+        JSON.stringify(snapshot(data));
 
-    if (!previous) {
-      return { success: false, message: "Lokasi parkir tidak ditemukan." };
-    }
     if (unchanged) {
-      return { success: true, message: "Tidak ada perubahan untuk disimpan." };
+      return {
+        success: true,
+        message: "Tidak ada perubahan untuk disimpan.",
+      };
     }
-    if (!saved) return { success: false, message: STORAGE_FULL };
 
-    const logged = addHistory(
+    const updatedAt = new Date().toISOString();
+
+    const { error } = await supabase
+      .from("parking_locations")
+      .update({
+        car_status: data.carStatus,
+        motorcycle_status: data.motorcycleStatus,
+        car_count: data.carCount === "" ? null : data.carCount,
+        motor_count: data.motorCount === "" ? null : data.motorCount,
+        reason: data.reason,
+        status_note: data.statusNote,
+        officer_name: user.name,
+        updated_at: updatedAt,
+      })
+      .eq("id", id);
+
+    if (error) {
+      console.error("Gagal memperbarui status:", error.message);
+      return {
+        success: false,
+        message: "Gagal menyimpan status parkir.",
+      };
+    }
+
+    const logged = await insertHistory(
       [
         {
           parkingId: id,
@@ -163,11 +357,13 @@ export function ParkingProvider({ children }) {
       user,
     );
 
-    logActivity(
+    await logActivity(
       user,
       "status",
       `${previous.name}: mobil ${statusLabel(data.carStatus)}, motor ${statusLabel(data.motorcycleStatus)}`,
     );
+
+    await loadParkingData();
 
     return {
       success: true,
@@ -177,140 +373,314 @@ export function ParkingProvider({ children }) {
     };
   };
 
-  // Foto lokasi
-  const updateParkingPhoto = (id, photo) => {
-    const user = sessionUser();
+  const updateParkingPhoto = async (id, photo) => {
+    const user = await getCurrentActor();
+
     if (!user) return EXPIRED;
+
     const allowed =
-      isAdmin(user) || (user.role === "officer" && user.parkingId === id);
+      user.role === "admin" ||
+      (user.role === "officer" && Number(user.parkingId) === Number(id));
+
     if (!allowed) return DENIED;
-    if (!load(STORAGE_KEYS.parking, parseParking).some((item) => item.id === id)) {
-      return NOT_FOUND;
-    }
-    if (photo !== "" && !/^data:image\/(jpeg|png|webp);base64,/.test(photo)) {
-      return { success: false, message: "Format foto tidak valid." };
-    }
 
-    const saved = saveParkingList((list) =>
-      list.map((item) => (item.id === id ? { ...item, photo } : item)),
+    const parking = parkingList.find(
+      (item) => Number(item.id) === Number(id),
     );
-    if (!saved) return { success: false, message: STORAGE_FULL };
 
-    addHistory([{ parkingId: id, action: "photo" }], user);
-    logActivity(
+    if (!parking) return NOT_FOUND;
+
+    try {
+      const photoUrl = await uploadParkingPhoto(id, photo);
+
+      const { error } = await supabase
+        .from("parking_locations")
+        .update({ photo: photoUrl })
+        .eq("id", id);
+
+      if (error) throw error;
+
+      await insertHistory(
+        [{ parkingId: id, action: "photo" }],
+        user,
+      );
+
+      await logActivity(
+        user,
+        "location_edit",
+        `Foto ${parking.name}`,
+      );
+
+      await loadParkingData();
+
+      return {
+        success: true,
+        message: "Foto berhasil diperbarui.",
+      };
+    } catch (error) {
+      console.error("Gagal memperbarui foto:", {
+        message: error.message,
+        code: error.code,
+        statusCode: error.statusCode,
+        details: error.details,
+        hint: error.hint,
+      });
+
+      return {
+        success: false,
+        message: error.message || "Gagal menyimpan foto lokasi.",
+      };
+    }
+  };
+
+  const changeSession = async (value, action) => {
+    const user = await getCurrentActor();
+
+    if (!user) return EXPIRED;
+    if (user.role !== "admin") return DENIED;
+
+    const { error } = await supabase
+      .from("app_settings")
+      .upsert(
+        {
+          key: "graduation_session",
+          value: { status: value },
+          updated_at: new Date().toISOString(),
+          updated_by: user.id,
+        },
+        { onConflict: "key" },
+      );
+
+    if (error) {
+      console.error("Gagal mengubah sesi:", error.message);
+      return {
+        success: false,
+        message: "Gagal mengubah sesi wisuda.",
+      };
+    }
+
+    await logActivity(user, action);
+    await loadParkingData();
+
+    return { success: true };
+  };
+
+  const endGraduationSession = () =>
+    changeSession("ended", "session_end");
+
+  const startGraduationSession = () =>
+    changeSession("active", "session_start");
+
+  const resetParkingData = async () => {
+    const user = await getCurrentActor();
+
+    if (!user) return EXPIRED;
+    if (user.role !== "admin") return DENIED;
+
+    const records = parkingList.map((item) => ({
+      parkingId: item.id,
+      action: "reset",
+      prev: snapshot(item),
+      next: {
+        carStatus: "empty",
+        motorcycleStatus: "empty",
+        carCount: "",
+        motorCount: "",
+        reason: "",
+        statusNote: "",
+      },
+    }));
+
+    const { error } = await supabase
+      .from("parking_locations")
+      .update({
+        car_status: "empty",
+        motorcycle_status: "empty",
+        car_count: null,
+        motor_count: null,
+        reason: "",
+        status_note: "",
+        officer_name: user.name,
+        updated_at: new Date().toISOString(),
+      })
+      .not("id", "is", null);
+
+    if (error) {
+      console.error("Gagal mereset parkir:", error.message);
+      return {
+        success: false,
+        message: "Gagal mereset data parkir.",
+      };
+    }
+
+    await insertHistory(records, user);
+
+    await logActivity(
       user,
-      "location_edit",
-      `Foto ${load(STORAGE_KEYS.parking, parseParking).find((item) => item.id === id)?.name ?? id}`,
+      "reset",
+      `${records.length} lokasi dikosongkan`,
     );
+
+    await loadParkingData();
+
     return { success: true };
   };
 
-  // Sesi wisuda dan reset
-  const changeSession = (value, action) => {
-    const user = sessionUser();
+  const saveParking = async (values) => {
+    const user = await getCurrentActor();
+
     if (!user) return EXPIRED;
-    if (!isAdmin(user)) return DENIED;
+    if (user.role !== "admin") return DENIED;
 
-    if (!save(STORAGE_KEYS.session, value)) {
-      return { success: false, message: STORAGE_FULL };
-    }
-
-    logActivity(user, action);
-    return { success: true };
-  };
-
-  const endGraduationSession = () => changeSession("ended", "session_end");
-
-  const startGraduationSession = () => changeSession("active", "session_start");
-
-  const resetParkingData = () => {
-    const user = sessionUser();
-    if (!user) return EXPIRED;
-    if (!isAdmin(user)) return DENIED;
-
-    let records = [];
-    const saved = saveParkingList((list) =>
-      list.map((item) => {
-        const next = {
-          ...item,
-          carStatus: "empty",
-          motorcycleStatus: "empty",
-          carCount: "",
-          motorCount: "",
-          reason: "",
-          statusNote: "",
-          officer: user.name,
-          updatedAt: new Date().toISOString(),
-        };
-        records.push({
-          parkingId: item.id,
-          action: "reset",
-          prev: snapshot(item),
-          next: snapshot(next),
-        });
-        return next;
-      }),
+    const { data, message } = validateParking(
+      { ...values, photo: "" },
+      parkingList,
     );
-    if (!saved) return { success: false, message: STORAGE_FULL };
-    addHistory(records, user);
-    logActivity(user, "reset", `${records.length} lokasi dikosongkan`);
-    return { success: true };
-  };
 
-  // Tambah dan ubah lokasi
-  const saveParking = (values) => {
-    const user = sessionUser();
-    if (!user) return EXPIRED;
-    if (!isAdmin(user)) return DENIED;
-    const list = load(STORAGE_KEYS.parking, parseParking);
-    const { data, message } = validateParking(values, list);
     if (!data) return { success: false, message };
 
-    const old = list.find((item) => item.id === values.id);
+    const old = parkingList.find(
+      (item) => Number(item.id) === Number(values.id),
+    );
+
     if (values.id != null && !old) return NOT_FOUND;
-    if (old && Object.keys(data).every((key) => (old[key] ?? "") === data[key])) {
-      return { success: true };
+
+    const sameData =
+      old &&
+      old.name === data.name &&
+      old.lat === data.lat &&
+      old.lng === data.lng &&
+      old.notes === data.notes &&
+      (values.photo ?? old.photo ?? "") === (old.photo ?? "");
+
+    if (sameData) return { success: true };
+
+    try {
+      let savedParking;
+
+      const payload = {
+        name: data.name,
+        lat: data.lat,
+        lng: data.lng,
+        notes: data.notes,
+      };
+
+      if (old) {
+        const { data: updated, error } = await supabase
+          .from("parking_locations")
+          .update(payload)
+          .eq("id", old.id)
+          .select()
+          .single();
+
+        if (error) throw error;
+        savedParking = updated;
+      } else {
+        const { data: created, error } = await supabase
+          .from("parking_locations")
+          .insert(payload)
+          .select()
+          .single();
+
+        if (error) throw error;
+        savedParking = created;
+      }
+
+      if (values.photo) {
+        const photoUrl = await uploadParkingPhoto(
+          savedParking.id,
+          values.photo,
+        );
+
+        const { error } = await supabase
+          .from("parking_locations")
+          .update({ photo: photoUrl })
+          .eq("id", savedParking.id);
+
+        if (error) throw error;
+      }
+
+      await insertHistory(
+        [
+          {
+            parkingId: savedParking.id,
+            action: old ? "edit" : "create",
+          },
+        ],
+        user,
+      );
+
+      await logActivity(
+        user,
+        old ? "location_edit" : "location_create",
+        data.name,
+      );
+
+      await loadParkingData();
+
+      return {
+        success: true,
+        message: old
+          ? "Lokasi berhasil diperbarui."
+          : "Lokasi berhasil ditambahkan.",
+      };
+    } catch (error) {
+      console.error("Gagal menyimpan lokasi:", {
+        message: error.message,
+        code: error.code,
+        statusCode: error.statusCode,
+        details: error.details,
+        hint: error.hint,
+      });
+
+      return {
+        success: false,
+        message: error.message || "Gagal menyimpan data lokasi.",
+      };
     }
-
-    const id = values.id ?? Date.now();
-    const saved = saveParkingList((current) =>
-      values.id
-        ? current.map((item) => (item.id === id ? { ...item, ...data } : item))
-        : [
-            ...current,
-            {
-              ...data,
-              id,
-              carStatus: "empty",
-              motorcycleStatus: "empty",
-              officer: "Belum ada petugas",
-              updatedAt: "Belum diperbarui",
-            },
-          ],
-    );
-    if (!saved) return { success: false, message: STORAGE_FULL };
-
-    addHistory(
-      [{ parkingId: id, action: values.id ? "edit" : "create" }],
-      user,
-    );
-    logActivity(user, values.id ? "location_edit" : "location_create", data.name);
-    return { success: true };
   };
 
-  // Hapus lokasi beserta riwayatnya
-  const deleteParking = (id) => {
-    const user = sessionUser();
+  const deleteParking = async (id) => {
+    const user = await getCurrentActor();
+
     if (!user) return EXPIRED;
-    if (!isAdmin(user)) return DENIED;
-    const name = load(STORAGE_KEYS.parking, parseParking).find((item) => item.id === id)?.name;
-    if (!saveParkingList((list) => list.filter((item) => item.id !== id))) {
-      return { success: false, message: STORAGE_FULL };
-    }
-    update(STORAGE_KEYS.history, parseHistory, (list) =>
-      list.filter((entry) => entry.parkingId !== id),
+    if (user.role !== "admin") return DENIED;
+
+    const parking = parkingList.find(
+      (item) => Number(item.id) === Number(id),
     );
-    logActivity(user, "location_delete", name ?? String(id));
+
+    if (!parking) return NOT_FOUND;
+
+    const { error: historyError } = await supabase
+      .from("parking_history")
+      .delete()
+      .eq("parking_id", id);
+
+    if (historyError) {
+      console.error("Gagal menghapus riwayat:", historyError.message);
+      return {
+        success: false,
+        message: "Gagal menghapus riwayat lokasi.",
+      };
+    }
+
+    const { error } = await supabase
+      .from("parking_locations")
+      .delete()
+      .eq("id", id);
+
+    if (error) {
+      console.error("Gagal menghapus lokasi:", error.message);
+      return {
+        success: false,
+        message: "Gagal menghapus lokasi parkir.",
+      };
+    }
+
+    await logActivity(user, "location_delete", parking.name);
+    await loadParkingData();
+
     return { success: true };
   };
 
@@ -338,7 +708,9 @@ export function useParking() {
   const context = useContext(ParkingContext);
 
   if (!context) {
-    throw new Error("useParking harus digunakan di dalam ParkingProvider.");
+    throw new Error(
+      "useParking harus digunakan di dalam ParkingProvider.",
+    );
   }
 
   return context;
