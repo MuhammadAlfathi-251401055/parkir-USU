@@ -7,7 +7,7 @@ const vehicles = [
 ];
 
 // Form ubah status parkir
-function StatusForm({ parking, disabled = false }) {
+function StatusForm({ parking, disabled = false, onSaved, onCancel }) {
   const { updateParkingStatus } = useParking();
 
   const initial = () => ({
@@ -50,6 +50,12 @@ function StatusForm({ parking, disabled = false }) {
 
     try {
       const response = await updateParkingStatus(parking.id, form);
+
+      if (response.success && onSaved) {
+        onSaved(response);
+        return;
+      }
+
       setResult(response);
     } catch (error) {
       console.error("Gagal memperbarui status:", error);
@@ -60,6 +66,12 @@ function StatusForm({ parking, disabled = false }) {
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleCancel = () => {
+    setResult(null);
+    setForm(initial());
+    onCancel?.();
   };
 
   const field = (name, label, props) => (
@@ -127,13 +139,26 @@ function StatusForm({ parking, disabled = false }) {
           </p>
         )}
 
-        <button
-          type="submit"
-          disabled={saving || disabled}
-          className="btn btn-primary"
-        >
-          {saving ? "Menyimpan..." : "Simpan Status"}
-        </button>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <button
+            type="submit"
+            disabled={saving || disabled}
+            className="btn btn-primary"
+          >
+            {saving ? "Menyimpan..." : "Simpan Status"}
+          </button>
+
+          {onCancel && (
+            <button
+              type="button"
+              onClick={handleCancel}
+              disabled={saving}
+              className="btn btn-neutral"
+            >
+              Batal
+            </button>
+          )}
+        </div>
       </fieldset>
     </form>
   );

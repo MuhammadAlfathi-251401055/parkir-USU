@@ -6,16 +6,85 @@ import UpdateInfo from "../../components/UpdateInfo";
 import HistoryList from "../../components/HistoryList";
 import ConfirmDialog from "../../components/ConfirmDialog";
 
-// Riwayat baru dirender saat dibuka
-function History({ parkingId }) {
-  const [open, setOpen] = useState(false);
+// Kartu satu lokasi: panel ubah status dan riwayat
+function LocationCard({ parking }) {
+  const [panel, setPanel] = useState(null);
+  const [notice, setNotice] = useState("");
+
+  const toggle = (name) => {
+    setNotice("");
+    setPanel((current) => (current === name ? null : name));
+  };
+
+  const handleSaved = (response) => {
+    setPanel(null);
+    setNotice(response.message);
+  };
+
+  const tab = (name) =>
+    `btn ${panel === name ? "btn-primary" : "btn-outline"}`;
+
   return (
-    <details onToggle={(event) => setOpen(event.currentTarget.open)}>
-      <summary className="-ml-2 flex min-h-11 w-fit items-center rounded-lg px-2 text-sm font-semibold text-brand hover:bg-brand-soft">
-        Riwayat
-      </summary>
-      {open && <HistoryList parkingId={parkingId} />}
-    </details>
+    <article className="rounded-lg border border-line p-4">
+      <div className="mb-4">
+        <h3 className="font-semibold text-ink">{parking.name}</h3>
+      </div>
+
+      <VehicleStatus parking={parking} />
+
+      <div className="mt-3 space-y-1 border-t border-line pt-3">
+        <UpdateInfo parking={parking} />
+
+        <div className="flex justify-between gap-3 text-xs">
+          <span className="text-muted">Pembaruan oleh</span>
+          <span className="min-w-0 wrap-break-words text-right font-medium text-ink">
+            {parking.officer || "Belum ada petugas"}
+          </span>
+        </div>
+      </div>
+
+      {notice && (
+        <p role="status" className="mt-3 text-sm text-brand">
+          {notice}
+        </p>
+      )}
+
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          aria-expanded={panel === "status"}
+          onClick={() => toggle("status")}
+          className={tab("status")}
+        >
+          Ubah status
+        </button>
+
+        <button
+          type="button"
+          aria-expanded={panel === "history"}
+          onClick={() => toggle("history")}
+          className={tab("history")}
+        >
+          Riwayat
+        </button>
+      </div>
+
+      {panel === "status" && (
+        <div className="mt-4 border-t border-line pt-4">
+          <StatusForm
+            parking={parking}
+            onSaved={handleSaved}
+            onCancel={() => setPanel(null)}
+          />
+        </div>
+      )}
+
+      {panel === "history" && (
+        <div className="mt-4 border-t border-line pt-2">
+          <HistoryList parkingId={parking.id} />
+        </div>
+      )}
+    </article>
   );
 }
 
@@ -157,38 +226,7 @@ function AdminDashboard() {
 
         <div className="grid items-start gap-4 lg:grid-cols-2">
           {parkingList.map((parking) => (
-            <article
-              key={parking.id}
-              className="rounded-lg border border-line p-4"
-            >
-              <div className="mb-4">
-                <h3 className="font-semibold text-ink">{parking.name}</h3>
-              </div>
-
-              <VehicleStatus parking={parking} />
-
-              <div className="mt-3 space-y-1 border-t border-line pt-3">
-                <UpdateInfo parking={parking} />
-
-                <div className="flex justify-between gap-3 text-xs">
-                  <span className="text-muted">Pembaruan oleh</span>
-                  <span className="min-w-0 wrap-break-words text-right font-medium text-ink">
-                    {parking.officer || "Belum ada petugas"}
-                  </span>
-                </div>
-              </div>
-
-              <details className="mt-3">
-                <summary className="-ml-2 flex min-h-11 w-fit items-center rounded-lg px-2 text-sm font-semibold text-brand hover:bg-brand-soft">
-                  Ubah status
-                </summary>
-                <div className="mt-3">
-                  <StatusForm parking={parking} />
-                </div>
-              </details>
-
-              <History parkingId={parking.id} />
-            </article>
+            <LocationCard key={parking.id} parking={parking} />
           ))}
         </div>
       </section>

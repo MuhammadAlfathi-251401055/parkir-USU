@@ -36,6 +36,20 @@ function Navbar({ items = [], title = "Parkir USU", children }) {
     }`;
   };
 
+  const renderLabel = (item) => (
+    <>
+      {item.label}
+      {item.badge > 0 && (
+        <span
+          aria-label={`${item.badge} notifikasi`}
+          className="ml-1.5 inline-flex min-w-5 items-center justify-center rounded-full bg-danger px-1.5 text-xs font-bold text-white"
+        >
+          {item.badge > 99 ? "99+" : item.badge}
+        </span>
+      )}
+    </>
+  );
+
   const renderItem = (item, place) => {
     if (item.onClick) {
       return (
@@ -45,7 +59,7 @@ function Navbar({ items = [], title = "Parkir USU", children }) {
           onClick={item.onClick}
           className={getClass(item, place)}
         >
-          {item.label}
+          {renderLabel(item)}
         </button>
       );
     }
@@ -57,7 +71,7 @@ function Navbar({ items = [], title = "Parkir USU", children }) {
         end={item.end}
         className={({ isActive }) => getClass(item, place, isActive)}
       >
-        {item.label}
+        {renderLabel(item)}
       </NavLink>
     );
   };

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 
-export const ACTIVITY_LIMIT = 300;
+const BATCH = 1000;
 
 export const ACTION_LABELS = {
   login: "Login",
@@ -20,7 +20,46 @@ export const ACTION_LABELS = {
   user_edit: "Ubah akun",
   user_delete: "Hapus akun",
   permission: "Ubah hak akses",
+  password_change: "Ganti password",
 };
+
+// Pengelompokan aksi
+export const CATEGORIES = [
+  {
+    id: "access",
+    label: "Akses",
+    actions: ["login", "login_failed", "logout", "password_change"],
+  },
+  {
+    id: "parking",
+    label: "Status parkir",
+    actions: ["status", "reset"],
+  },
+  {
+    id: "session",
+    label: "Sesi wisuda",
+    actions: ["session_start", "session_end"],
+  },
+  {
+    id: "location",
+    label: "Lokasi",
+    actions: [
+      "location_create",
+      "location_edit",
+      "location_delete",
+      "destination_save",
+      "destination_delete",
+    ],
+  },
+  {
+    id: "account",
+    label: "Akun",
+    actions: ["user_create", "user_edit", "user_delete", "permission"],
+  },
+];
+
+export const categoryOf = (action) =>
+  CATEGORIES.find((item) => item.actions.includes(action))?.id ?? "other";
 
 export async function logActivity(actor, action, detail = "") {
   if (!actor?.id) return false;
@@ -64,21 +103,29 @@ export function useActivity() {
     let active = true;
 
     const fetchActivities = async () => {
-      const { data, error } = await supabase
-        .from("activity_logs")
-        .select(
-          "id, actor_id, actor_name, actor_role, action, detail, created_at",
-        )
-        .order("created_at", { ascending: false })
-        .limit(ACTIVITY_LIMIT);
+      const rows = [];
 
-      if (error) {
-        console.error("Gagal memuat aktivitas:", error.message);
-        return;
+      for (let from = 0; ; from += BATCH) {
+        const { data, error } = await supabase
+          .from("activity_logs")
+          .select(
+            "id, actor_id, actor_name, actor_role, action, detail, created_at",
+          )
+          .order("created_at", { ascending: false })
+          .range(from, from + BATCH - 1);
+
+        if (error) {
+          console.error("Gagal memuat aktivitas:", error.message);
+          return;
+        }
+
+        rows.push(...data);
+
+        if (data.length < BATCH) break;
       }
 
       if (active) {
-        setEntries(data.map(mapActivity));
+        setEntries(rows.map(mapActivity));
       }
     };
 

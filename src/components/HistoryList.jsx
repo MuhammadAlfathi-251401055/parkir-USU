@@ -58,7 +58,7 @@ function HistoryList({ parkingId }) {
         <button
           type="button"
           onClick={() => setLimit(limit + 10)}
-          className="btn btn-neutral"
+          className="btn btn-neutral mt-3"
         >
           Tampilkan lebih banyak
         </button>

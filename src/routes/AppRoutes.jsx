@@ -20,6 +20,8 @@ import Privacy from "../pages/visitor/Privacy";
 
 // Dashboard Petugas dan Admin
 import OfficerDashboard from "../pages/officer/OfficerDashboard";
+import OfficerNotifications from "../pages/officer/OfficerNotifications";
+import OfficerAccount from "../pages/officer/OfficerAccount";
 import AdminDashboard from "../pages/admin/AdminDashboard";
 import AdminParking from "../pages/admin/AdminParking";
 import AdminUsers from "../pages/admin/AdminUsers";
@@ -51,6 +53,11 @@ function AppRoutes() {
         >
           <Route element={<OfficerLayout />}>
             <Route path="/officer/dashboard" element={<OfficerDashboard />} />
+            <Route
+              path="/officer/notifications"
+              element={<OfficerNotifications />}
+            />
+            <Route path="/officer/account" element={<OfficerAccount />} />
           </Route>
         </Route>
 

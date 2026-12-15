@@ -16,7 +16,7 @@ export default defineConfig([
     rules: {
       'react-refresh/only-export-components': [
         'error',
-        { allowExportNames: ['useAuth', 'useParking'] },
+        { allowExportNames: ['useAuth', 'useParking', 'useNotifications'] },
       ],
     },
     languageOptions: {

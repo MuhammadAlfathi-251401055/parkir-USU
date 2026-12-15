@@ -203,6 +203,36 @@ export function AuthProvider({ children }) {
     };
   }, [user]);
 
+  // Petugas mengganti password sendiri, username tidak berubah.
+  const changePassword = async (current, next) => {
+    if (!user) {
+      return { success: false, message: "Sesi berakhir. Login kembali." };
+    }
+
+    const { error: checkError } = await supabase.auth.signInWithPassword({
+      email: getEmail(user.username),
+      password: current,
+    });
+
+    if (checkError) {
+      return { success: false, message: "Password saat ini tidak sesuai." };
+    }
+
+    const { error } = await supabase.auth.updateUser({ password: next });
+
+    if (error) {
+      console.error("Gagal mengganti password:", error.message);
+      return {
+        success: false,
+        message: "Password baru ditolak. Coba password lain.",
+      };
+    }
+
+    await logActivity(user, "password_change");
+
+    return { success: true, message: "Password berhasil diganti." };
+  };
+
   const saveUser = async () => DENIED;
   const deleteUser = () => DENIED;
 
@@ -213,6 +243,7 @@ export function AuthProvider({ children }) {
     loading,
     login,
     logout,
+    changePassword,
     saveUser,
     deleteUser,
   };
