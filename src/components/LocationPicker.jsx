@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import L from "leaflet";
-import { isValidPoint } from "../utils/geo";
 import "leaflet/dist/leaflet.css";
 
 const campus = [3.5615, 98.6575];
@@ -12,7 +11,6 @@ function LocationPicker({ value, onChange }) {
   const marker = useRef(null);
   const handleChange = useRef(onChange);
   const [error, setError] = useState("");
-  const [manual, setManual] = useState({ lat: "", lng: "" });
   const [tilesFailed, setTilesFailed] = useState(false);
 
   useEffect(() => {
@@ -95,20 +93,6 @@ function LocationPicker({ value, onChange }) {
     );
   };
 
-  // Koordinat manual
-  const useManual = () => {
-    const point = {
-      lat: Number(manual.lat.replace(",", ".")),
-      lng: Number(manual.lng.replace(",", ".")),
-    };
-    if (manual.lat.trim() === "" || manual.lng.trim() === "" || !isValidPoint(point)) {
-      setError("Koordinat tidak valid. Lintang -90 sampai 90, bujur -180 sampai 180.");
-      return;
-    }
-    setError("");
-    handleChange.current(point);
-    map.current?.setView(point, 18, { animate: false });
-  };
 
   return (
     <div className="mt-1 space-y-2">
@@ -124,7 +108,7 @@ function LocationPicker({ value, onChange }) {
       {tilesFailed && (
         <p role="alert" className="text-sm font-normal text-danger">
           Gambar peta tidak bisa dimuat (jaringan atau penyedia peta
-          diblokir). Titik tetap bisa diisi lewat koordinat di bawah.
+          diblokir). Silakan coba lagi saat koneksi tersedia.
         </p>
       )}
       <button
@@ -134,28 +118,6 @@ function LocationPicker({ value, onChange }) {
       >
         Pakai lokasi saya
       </button>
-      <div className="flex flex-wrap items-end gap-2">
-        {[
-          ["lat", "Lintang"],
-          ["lng", "Bujur"],
-        ].map(([key, label]) => (
-          <label key={key} className="block text-xs font-medium text-muted">
-            {label}
-            <input
-              inputMode="decimal"
-              autoComplete="off"
-              value={manual[key]}
-              onChange={(event) =>
-                setManual((current) => ({ ...current, [key]: event.target.value }))
-              }
-              className="field w-36"
-            />
-          </label>
-        ))}
-        <button type="button" onClick={useManual} className="btn btn-outline">
-          Pakai koordinat
-        </button>
-      </div>
       {error && <p className="text-sm font-normal text-danger">{error}</p>}
     </div>
   );

@@ -32,12 +32,6 @@ function AdminUsers() {
       maxLength: 128,
     },
     {
-      name: "role",
-      label: "Peran",
-      options: [["officer", "Petugas"]],
-      show: (form) => !form.id,
-    },
-    {
       name: "parkingId",
       label: "Lokasi tugas",
       options: parkingList.map((item) => [item.id, item.name]),

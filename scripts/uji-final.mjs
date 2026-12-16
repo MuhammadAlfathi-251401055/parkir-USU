@@ -64,10 +64,17 @@ await test("Auth: profil gagal dimuat menyebabkan logout", () => {
   assert.match(auth, /await supabase\.auth\.signOut\(\)/);
 });
 
-await test("Auth: pengelolaan akun belum diaktifkan", () => {
-  assert.match(auth, /const saveUser = async \(\) => DENIED/);
-  assert.match(auth, /const deleteUser = \(\) => DENIED/);
-  assert.match(auth, /sedang dalam proses integrasi/);
+await test("Auth: pengelolaan akun menggunakan Supabase Edge Function", () => {
+  assert.match(auth, /const saveUser = async \(values\) =>/);
+  assert.match(auth, /const deleteUser = async \(id\) =>/);
+  assert.match(auth, /supabase\.functions\.invoke\(/);
+  assert.match(auth, /"manage-users"/);
+
+  assert.match(auth, /action: isEditing \? "update" : "create"/);
+  assert.match(auth, /action: "delete"/);
+
+  assert.match(auth, /await refreshUsers\(\)/);
+  assert.match(auth, /if \(!data\?\.success\)/);
 });
 
 // PARKING DATA
