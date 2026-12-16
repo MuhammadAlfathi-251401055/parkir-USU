@@ -53,7 +53,7 @@ function Recommendation() {
         {results.map(({ parking, status, meters }, index) => (
           <li key={parking.id} className="card space-y-3">
             <div className="flex items-start justify-between gap-3">
-              <h2 className="min-w-0 font-bold break-words text-ink">
+              <h2 className="min-w-0 font-bold wrap-break-words text-ink">
                 {index + 1}. {parking.name}
               </h2>
               <p className="shrink-0 font-semibold text-brand">
@@ -66,7 +66,7 @@ function Recommendation() {
               <p className="text-sm text-muted">± {parking[count]} kendaraan</p>
             )}
             {(parking.statusNote || parking.notes) && (
-              <p className="text-sm break-words text-muted">
+              <p className="text-sm wrap-break-words text-muted">
                 {parking.statusNote || parking.notes}
               </p>
             )}
@@ -92,7 +92,7 @@ function Recommendation() {
           <h2 className="font-bold text-ink">Tidak direkomendasikan</h2>
           <ul className="mt-2 divide-y divide-line">
             {excluded.map(({ parking, why }) => (
-              <li key={parking.id} className="py-3 text-sm break-words">
+              <li key={parking.id} className="py-3 text-sm wrap-break-words">
                 <Link
                   to={`/parking/${parking.id}`}
                   className="inline-flex min-h-11 items-center font-semibold text-brand"

@@ -1,4 +1,3 @@
-
 import {
   createContext,
   useCallback,
@@ -132,7 +131,6 @@ async function uploadParkingPhoto(parkingId, photo) {
   const extension = blob.type.split("/")[1] || "jpg";
   const filePath = `${parkingId}/${Date.now()}.${extension}`;
 
-  // Identitas pengguna untuk pemeriksaan upload.
   const { data: authData, error: authError } =
     await supabase.auth.getUser();
 
@@ -272,6 +270,7 @@ export function ParkingProvider({ children }) {
     };
   }, [loadParkingData]);
 
+  // Memperbarui status kendaraan.
   const updateParkingStatus = async (id, values) => {
     const user = await getCurrentActor();
 
@@ -279,7 +278,8 @@ export function ParkingProvider({ children }) {
 
     const allowed =
       user.role === "admin" ||
-      (user.role === "officer" && Number(user.parkingId) === Number(id));
+      (user.role === "officer" &&
+        Number(user.parkingId) === Number(id));
 
     if (!allowed) {
       return {
@@ -328,8 +328,8 @@ export function ParkingProvider({ children }) {
       .update({
         car_status: data.carStatus,
         motorcycle_status: data.motorcycleStatus,
-        car_count: data.carCount === "" ? null : data.carCount,
-        motor_count: data.motorCount === "" ? null : data.motorCount,
+        car_count: data.carCount,
+        motor_count: data.motorCount,
         reason: data.reason,
         status_note: data.statusNote,
         officer_name: user.name,
@@ -373,6 +373,7 @@ export function ParkingProvider({ children }) {
     };
   };
 
+  // Memperbarui foto lokasi parkir.
   const updateParkingPhoto = async (id, photo) => {
     const user = await getCurrentActor();
 
@@ -380,7 +381,8 @@ export function ParkingProvider({ children }) {
 
     const allowed =
       user.role === "admin" ||
-      (user.role === "officer" && Number(user.parkingId) === Number(id));
+      (user.role === "officer" &&
+        Number(user.parkingId) === Number(id));
 
     if (!allowed) return DENIED;
 
@@ -433,6 +435,7 @@ export function ParkingProvider({ children }) {
     }
   };
 
+  // Mengubah status sesi wisuda.
   const changeSession = async (value, action) => {
     const user = await getCurrentActor();
 
@@ -471,6 +474,7 @@ export function ParkingProvider({ children }) {
   const startGraduationSession = () =>
     changeSession("active", "session_start");
 
+  // Reset status kendaraan sekaligus foto lokasi.
   const resetParkingData = async () => {
     const user = await getCurrentActor();
 
@@ -500,6 +504,7 @@ export function ParkingProvider({ children }) {
         motor_count: null,
         reason: "",
         status_note: "",
+        photo: null,
         officer_name: user.name,
         updated_at: new Date().toISOString(),
       })
@@ -526,6 +531,7 @@ export function ParkingProvider({ children }) {
     return { success: true };
   };
 
+  // Menambah atau mengubah lokasi parkir.
   const saveParking = async (values) => {
     const user = await getCurrentActor();
 
@@ -586,18 +592,21 @@ export function ParkingProvider({ children }) {
         savedParking = created;
       }
 
-      if (values.photo) {
-        const photoUrl = await uploadParkingPhoto(
-          savedParking.id,
-          values.photo,
-        );
+      const photoUrl = values.photo
+        ? await uploadParkingPhoto(savedParking.id, values.photo)
+        : null;
 
-        const { error } = await supabase
-          .from("parking_locations")
-          .update({ photo: photoUrl })
-          .eq("id", savedParking.id);
+      const { data: photoUpdate, error: photoError } = await supabase
+        .from("parking_locations")
+        .update({ photo: photoUrl })
+        .eq("id", savedParking.id)
+        .select("id, photo")
+        .single();
 
-        if (error) throw error;
+      if (photoError) throw photoError;
+
+      if (!photoUpdate) {
+        throw new Error("Perubahan foto tidak berhasil disimpan.");
       }
 
       await insertHistory(
@@ -640,6 +649,7 @@ export function ParkingProvider({ children }) {
     }
   };
 
+  // Menghapus lokasi parkir.
   const deleteParking = async (id) => {
     const user = await getCurrentActor();
 
