@@ -10,11 +10,6 @@ import { logActivity } from "../utils/activity";
 
 const AuthContext = createContext(null);
 
-const DENIED = {
-  success: false,
-  message: "Fitur pengelolaan akun sedang dalam proses integrasi.",
-};
-
 const getEmail = (username) =>
   `${String(username ?? "").trim().toLowerCase()}@parkir-usu.example.com`;
 
@@ -203,38 +198,115 @@ export function AuthProvider({ children }) {
     };
   }, [user]);
 
-  // Petugas mengganti password sendiri, username tidak berubah.
-  const changePassword = async (current, next) => {
-    if (!user) {
-      return { success: false, message: "Sesi berakhir. Login kembali." };
-    }
-
-    const { error: checkError } = await supabase.auth.signInWithPassword({
-      email: getEmail(user.username),
-      password: current,
-    });
-
-    if (checkError) {
-      return { success: false, message: "Password saat ini tidak sesuai." };
-    }
-
-    const { error } = await supabase.auth.updateUser({ password: next });
+  // Memperbarui daftar akun setelah operasi berhasil.
+  const refreshUsers = async () => {
+    const { data, error } = await supabase
+      .from("profiles")
+      .select("id, name, username, role, parking_id")
+      .order("name");
 
     if (error) {
-      console.error("Gagal mengganti password:", error.message);
+      console.error("Gagal memperbarui daftar akun:", error.message);
+
+      return false;
+    }
+
+    setUsers(data.map(mapProfile));
+
+    return true;
+  };
+
+  // Tambah dan edit akun petugas.
+  const saveUser = async (values) => {
+    const isEditing = Boolean(values.id);
+
+    const { data, error } = await supabase.functions.invoke(
+      "manage-users",
+      {
+        body: {
+          action: isEditing ? "update" : "create",
+          ...(isEditing && { id: values.id }),
+          name: values.name,
+          username: values.username,
+          password: values.password ?? "",
+          parkingId: Number(values.parkingId),
+        },
+      },
+    );
+
+    if (error) {
+      console.error("Gagal menyimpan akun:", error.message);
+
       return {
         success: false,
-        message: "Password baru ditolak. Coba password lain.",
+        message: "Gagal menghubungi layanan pengelolaan akun.",
       };
     }
 
-    await logActivity(user, "password_change");
+    if (!data?.success) {
+      return {
+        success: false,
+        message: data?.message ?? "Gagal menyimpan akun petugas.",
+      };
+    }
 
-    return { success: true, message: "Password berhasil diganti." };
+    await refreshUsers();
+
+    return {
+      success: true,
+      message: data.message,
+    };
   };
 
-  const saveUser = async () => DENIED;
-  const deleteUser = () => DENIED;
+  // Hapus akun petugas.
+  const deleteUser = async (id) => {
+    if (!id) {
+      return {
+        success: false,
+        message: "Akun yang akan dihapus tidak valid.",
+      };
+    }
+
+    const { data, error } = await supabase.functions.invoke(
+      "manage-users",
+      {
+        body: {
+          action: "delete",
+          id,
+        },
+      },
+    );
+
+    if (error) {
+      console.error("Gagal menghapus akun:", error);
+
+      return {
+        success: false,
+        message: "Gagal menghubungi layanan pengelolaan akun.",
+      };
+    }
+
+    if (!data?.success) {
+      return {
+        success: false,
+        message: data?.message ?? "Gagal menghapus akun petugas.",
+      };
+    }
+
+    const refreshed = await refreshUsers();
+
+    if (!refreshed) {
+      return {
+        success: true,
+        message: "Akun berhasil dihapus, tetapi daftar akun gagal diperbarui. Muat ulang halaman.",
+      };
+    }
+
+    return {
+      success: true,
+      message: data.message,
+    };
+  };
 
   const value = {
     user,
@@ -243,7 +315,6 @@ export function AuthProvider({ children }) {
     loading,
     login,
     logout,
-    changePassword,
     saveUser,
     deleteUser,
   };

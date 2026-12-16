@@ -2,51 +2,62 @@
 
 **Parkir USU** adalah website simulasi informasi ketersediaan area parkir di lingkungan Universitas Sumatera Utara (USU). Proyek ini dikembangkan sebagai bagian dari tugas UAS mata kuliah Etika Profesi.
 
-Website dirancang untuk membantu pengunjung memperoleh informasi mengenai status ketersediaan parkir, khususnya dalam skenario kegiatan wisuda di USU.
-
+Website digunakan untuk memperlihatkan contoh penerapan sistem informasi parkir, khususnya dalam skenario kegiatan wisuda di USU. Proyek ini merupakan website simulasi untuk keperluan akademik, bukan sistem operasional parkir publik.
 
 ## Fitur Utama
 
 ### 1. Pengunjung
-- Melihat informasi lima lokasi parkir.
+- Melihat daftar lokasi parkir.
 - Melihat status ketersediaan parkir mobil dan motor.
 - Melihat detail lokasi parkir.
-- Melihat peta skematis lokasi parkir.
+- Melihat peta lokasi parkir.
 - Mendapatkan panduan akses parkir.
+- Melihat rekomendasi lokasi parkir.
 
-### 2. Petugas Lapangan
-- Login menggunakan akun petugas.
-- Melihat lokasi parkir sesuai penugasan masing-masing.
+### 2. Petugas
+- Login menggunakan username dan password.
+- Melihat lokasi parkir sesuai penugasan.
 - Memperbarui status ketersediaan parkir mobil dan motor.
-- Melihat waktu dan identitas petugas yang terakhir memperbarui status.
-- Tidak dapat memperbarui status setelah sesi wisuda berakhir.
+- Memasukkan perkiraan jumlah kendaraan.
+- Menambahkan alasan dan catatan perubahan status.
+- Melihat riwayat pembaruan status parkir.
 
 Setiap akun petugas memiliki satu lokasi parkir yang menjadi tanggung jawabnya.
 
 ### 3. Admin
-- Memantau dan memperbarui status seluruh lokasi parkir.
+- Melihat kondisi seluruh lokasi parkir.
 - Mengelola lokasi parkir.
-- Mengubah akun sendiri.
-- Mengelola akun petugas hanya sesuai izin dari Super Admin.
+- Menambahkan akun petugas.
+- Mengubah data akun petugas.
+- Mengubah username dan password petugas.
+- Mengubah lokasi tugas petugas.
+- Menghapus akun petugas.
+- Melihat aktivitas sistem.
+- Mengelola sesi wisuda dan status parkir.
 
-### 4. Super Admin
-- Hanya satu, tidak bisa dibuat ulang atau dihapus, dan hanya bisa diubah oleh dirinya sendiri.
-- Mengelola akun admin dan petugas.
-- Memberi izin admin (buat, lihat, ubah, hapus) untuk sebagian atau semua akun petugas.
-- Mengakhiri dan memulai sesi wisuda, serta mereset status parkir.
-- Melihat log aktivitas.
+### 4. Pengelolaan Akun
+Pengelolaan akun menggunakan Supabase Auth dan tabel `profiles`.
 
-Tempat wisuda tetap di Auditorium USU (diatur di `src/config.js`).
+Akun petugas dibuat melalui Supabase Edge Function `manage-users`. Operasi administratif menggunakan secret yang disimpan di sisi server, bukan di frontend.
+
+Role yang digunakan:
+- `admin`
+- `officer`
+
+Pengunjung tidak memerlukan akun untuk melihat informasi parkir.
 
 ## Lokasi Parkir
 
-Website menyediakan lima lokasi parkir:
+Data awal proyek menyediakan enam lokasi:
 
-1. Parkir Auditorium USU
-2. Parkir FEB USU
-3. Parkir FIB USU
-4. Parkir Pendopo USU
-5. Parkir Perpustakaan USU
+1. Parkir Auditorium A
+2. Parkir Auditorium B
+3. Parkir Teknik Kimia
+4. Parkir AULA Fakultas Teknik
+5. Parkir Keperawatan
+6. Parkir Teknik Mesin
+
+Lokasi dapat dikelola oleh Admin melalui halaman pengelolaan lokasi parkir.
 
 ## Teknologi yang Digunakan
 
@@ -56,31 +67,54 @@ Website menyediakan lima lokasi parkir:
 | Vite | Development server dan build aplikasi |
 | Tailwind CSS | Styling dan desain responsif |
 | React Router DOM | Pengaturan navigasi halaman |
-| LocalStorage | Penyimpanan data simulasi di browser |
+| Supabase Auth | Autentikasi pengguna |
+| Supabase Database | Penyimpanan profil, lokasi, status, dan riwayat |
+| Supabase Storage | Penyimpanan foto lokasi parkir |
+| Supabase Realtime | Sinkronisasi data secara realtime |
+| Supabase Edge Functions | Operasi administratif pengelolaan akun |
+| Leaflet | Menampilkan peta lokasi |
 | JavaScript | Logika dan interaksi aplikasi |
+| TypeScript dan Deno | Implementasi Edge Function |
 
 ## Persyaratan Sistem
 
-Sebelum menjalankan proyek, pastikan perangkat sudah memiliki:
+Sebelum menjalankan proyek, pastikan perangkat memiliki:
 
-- Node.js (disarankan menggunakan versi LTS).
-- npm (biasanya sudah terpasang bersama Node.js).
+- Node.js versi LTS.
+- npm.
 - Git.
 - Visual Studio Code atau editor kode lainnya.
 - Browser seperti Google Chrome.
 
-Untuk memeriksa instalasi Node.js dan npm, jalankan:
+Untuk memeriksa instalasi:
 
 ```bash
 node -v
 npm -v
 ```
 
+## Konfigurasi Environment
+
+Buat file `.env` di root proyek.
+
+Isi menggunakan konfigurasi proyek Supabase milik sendiri:
+
+```env
+VITE_SUPABASE_URL=https://PROJECT-REF.supabase.co
+VITE_SUPABASE_ANON_KEY=SUPABASE_PUBLISHABLE_OR_ANON_KEY
+```
+
+Nilai tersebut dapat ditemukan melalui Supabase Dashboard pada bagian API Keys.
+
+**Penting:**
+- Gunakan publishable key atau anon key untuk frontend.
+- Jangan memasukkan service role key atau secret key ke file `.env` frontend.
+- Jangan mengunggah file `.env` ke GitHub.
+- Secret administratif Edge Function disimpan melalui Supabase Secrets.
+
 ## Cara Menjalankan Proyek di Komputer Lokal
 
 ### 1. Clone Repository
-
-Buka terminal atau PowerShell, kemudian jalankan:
 
 ```bash
 git clone https://github.com/Rioprb064/parkir-USU.git
@@ -94,117 +128,124 @@ cd parkir-USU
 
 ### 3. Install Dependencies
 
-Jalankan perintah berikut untuk mengunduh seluruh dependency yang dibutuhkan:
-
 ```bash
 npm install
 ```
 
-Tunggu hingga proses instalasi selesai.
+### 4. Konfigurasi Environment
 
-### 4. Jalankan Development Server
+Buat file `.env` sesuai petunjuk pada bagian Konfigurasi Environment.
+
+### 5. Jalankan Development Server
 
 ```bash
 npm run dev
 ```
 
-Jika berhasil, Vite akan menampilkan alamat lokal, biasanya:
+Buka alamat lokal yang ditampilkan Vite, biasanya:
 
 ```text
 http://localhost:5173/
 ```
 
-Buka alamat tersebut melalui browser untuk menjalankan website.
+### 6. Pemeriksaan Kode
 
-### 5. Menghentikan Development Server
+Jalankan ESLint:
 
-Untuk menghentikan server, kembali ke terminal dan tekan:
+```bash
+npm run lint
+```
+
+Jalankan pengujian:
+
+```bash
+npm run test
+```
+
+Buat production build:
+
+```bash
+npm run build
+```
+
+### 7. Menghentikan Development Server
+
+Tekan:
 
 ```text
 Ctrl + C
 ```
 
-## Akun Demo
+## Supabase
 
-Gunakan akun berikut untuk mencoba fitur administrator dan petugas lapangan.
+Proyek menggunakan Supabase sebagai backend.
 
-### Administrator
+Layanan yang digunakan:
 
-| Username | Password |
-|---|---|
-| admin (Super Admin) | admin123 |
+- Authentication untuk login pengguna.
+- Database untuk profil, lokasi parkir, status parkir, pengaturan sesi, dan riwayat.
+- Storage untuk foto lokasi parkir.
+- Realtime untuk pembaruan data.
+- Edge Functions untuk pengelolaan akun petugas.
 
-### Petugas Lapangan
+### Edge Function Pengelolaan Akun
 
-| Petugas | Username | Password | Lokasi Tugas |
-|---|---|---|---|
-| Petugas 1 | petugas1 | petugas123 | Auditorium USU |
-| Petugas 2 | petugas2 | petugas123 | FEB USU |
-| Petugas 3 | petugas3 | petugas123 | FIB USU |
-| Petugas 4 | petugas4 | petugas123 | Pendopo USU |
-| Petugas 5 | petugas5 | petugas123 | Perpustakaan USU |
+Function yang digunakan:
 
-**Catatan:** Akun di atas hanya untuk kebutuhan demonstrasi. Jangan menggunakan kredensial tersebut untuk sistem produksi.
+```text
+supabase/functions/manage-users/index.ts
+```
 
-## Penyimpanan Data
+Function ini mendukung:
+- `create`: membuat akun petugas.
+- `update`: memperbarui akun petugas.
+- `delete`: menghapus akun petugas.
 
-Pada versi saat ini, website menggunakan `LocalStorage` browser untuk menyimpan:
+Function memverifikasi token pengguna dan memastikan pemanggil memiliki role Admin.
 
-- Data status setiap lokasi parkir.
-- Waktu pembaruan status.
-- Identitas petugas yang melakukan pembaruan.
-- Status sesi wisuda.
-- Informasi login pengguna.
+Secret administratif disimpan di Supabase dengan nama:
 
-Karena menggunakan LocalStorage, data hanya tersimpan pada browser dan perangkat masing-masing. Perubahan yang dilakukan pada satu perangkat belum otomatis tersinkronisasi dengan perangkat lain.
+```text
+PARKING_SERVICE_ROLE_KEY
+```
 
-Untuk mengembalikan data parkir ke kondisi awal, gunakan fitur reset pada dashboard administrator.
+Secret tersebut tidak boleh dimasukkan ke frontend atau repository.
 
-## Tampilan Responsif
+Untuk melakukan deployment ulang:
 
-Website dikembangkan dengan pendekatan mobile-first, sehingga tampilan utamanya diprioritaskan untuk perangkat smartphone. Website juga dapat diakses melalui desktop dan laptop dengan penyesuaian tata letak secara responsif.
-
-Untuk menguji tampilan mobile melalui Google Chrome:
-
-1. Buka website.
-2. Tekan `F12`.
-3. Tekan `Ctrl + Shift + M`.
-4. Pilih perangkat atau ukuran layar yang ingin diuji.
+```bash
+npx supabase functions deploy manage-users
+```
 
 ## Struktur Folder
 
 ```text
 parkir-USU/
 ├── public/
-│   ├── favicon.svg
-│   └── icons.svg
+├── scripts/
 ├── src/
 │   ├── assets/
 │   ├── components/
-│   │   ├── Navbar.jsx
-│   │   ├── ParkingCard.jsx
-│   │   └── StatusBadge.jsx
 │   ├── context/
-│   │   ├── AuthContext.jsx
-│   │   └── ParkingContext.jsx
 │   ├── data/
-│   │   ├── parkingData.js
-│   │   └── userData.js
+│   ├── hooks/
 │   ├── layouts/
-│   │   ├── AdminLayout.jsx
-│   │   ├── OfficerLayout.jsx
-│   │   └── VisitorLayout.jsx
+│   ├── lib/
 │   ├── pages/
 │   │   ├── admin/
 │   │   ├── officer/
 │   │   └── visitor/
 │   ├── routes/
-│   │   ├── AppRoutes.jsx
-│   │   └── ProtectedRoute.jsx
+│   ├── utils/
 │   ├── App.jsx
-│   ├── App.css
+│   ├── config.js
 │   ├── index.css
 │   └── main.jsx
+├── supabase/
+│   └── functions/
+│       └── manage-users/
+│           └── index.ts
+├── .env.example
 ├── .gitignore
 ├── index.html
 ├── package.json
@@ -213,11 +254,31 @@ parkir-USU/
 └── vite.config.js
 ```
 
+## Keamanan dan Pengelolaan Data
+
+- Kredensial pengguna dikelola oleh Supabase Auth.
+- Password tidak disimpan sebagai teks biasa di frontend.
+- Secret administratif hanya digunakan pada sisi server.
+- Operasi pengelolaan akun dilakukan melalui Edge Function.
+- Hak akses database diatur melalui Row Level Security (RLS).
+- File environment lokal tidak boleh diunggah ke repository.
+
+Konfigurasi RLS harus disesuaikan dengan role dan kebutuhan akses setiap tabel.
+
+## Tampilan Responsif
+
+Website dikembangkan dengan pendekatan mobile-first, tetapi juga dapat diakses melalui desktop dan laptop.
+
+Untuk menguji tampilan mobile melalui Google Chrome:
+
+1. Buka website.
+2. Tekan `F12`.
+3. Tekan `Ctrl + Shift + M`.
+4. Pilih perangkat atau ukuran layar yang ingin diuji.
+
 ## Kontribusi dan Pengembangan
 
-Rekan pengembang dapat melanjutkan pengerjaan dengan membuat branch baru agar perubahan tidak langsung dilakukan pada branch utama.
-
-Contoh:
+Untuk membuat branch baru:
 
 ```bash
 git checkout -b nama-branch
@@ -229,12 +290,6 @@ Setelah melakukan perubahan:
 git add .
 git commit -m "deskripsi perubahan"
 git push -u origin nama-branch
-```
-
-Untuk memperbarui branch lokal dengan perubahan terbaru dari repository utama:
-
-```bash
-git pull origin main
 ```
 
 Repository:

@@ -189,7 +189,7 @@ function Privacy() {
         </p>
         <ul className="space-y-3">
           {DATA.map((item) => (
-            <li key={item.name} className="card space-y-1 text-sm break-words">
+            <li key={item.name} className="card space-y-1 text-sm wrap-break-words">
               <h3 className="font-bold text-ink">
                 {item.name}{" "}
                 <span className="font-semibold text-brand">

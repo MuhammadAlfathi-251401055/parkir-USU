@@ -93,6 +93,7 @@ function LocationPicker({ value, onChange }) {
     );
   };
 
+
   return (
     <div className="mt-1 space-y-2">
       <div
@@ -101,13 +102,13 @@ function LocationPicker({ value, onChange }) {
       />
       <p className="text-xs font-normal text-muted">
         {value
-          ? "Titik sudah ditandai. Klik tempat lain untuk memindahkan, lalu tekan Simpan agar tersimpan."
+          ? "Titik sudah ditandai. Klik tempat lain untuk memindahkan."
           : "Klik peta di pintu masuk parkir."}
       </p>
       {tilesFailed && (
         <p role="alert" className="text-sm font-normal text-danger">
-          Gambar peta tidak bisa dimuat. Periksa koneksi internet lalu muat
-          ulang halaman.
+          Gambar peta tidak bisa dimuat (jaringan atau penyedia peta
+          diblokir). Silakan coba lagi saat koneksi tersedia.
         </p>
       )}
       <button

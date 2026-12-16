@@ -84,7 +84,6 @@ function CrudManager({
   const [notice, setNotice] = useState("");
   const [saving, setSaving] = useState(false);
   const [removing, setRemoving] = useState(null);
-  const [deleting, setDeleting] = useState(false);
 
   const open = (values) => {
     setError("");
@@ -129,15 +128,17 @@ function CrudManager({
   };
 
   const handleDelete = async () => {
-    if (deleting || !removing) return;
+    if (!removing || saving) return;
 
-    setDeleting(true);
+    setSaving(true);
+    setError("");
 
     try {
       const result = await onDelete(removing.id);
 
-      if (!result.success) {
-        setNotice(result.message || "Gagal menghapus data.");
+      if (!result?.success) {
+        setNotice("");
+        setError(result?.message ?? "Gagal menghapus data.");
         return;
       }
 
@@ -146,12 +147,12 @@ function CrudManager({
       }
 
       setRemoving(null);
-      setNotice(`"${removing.name}" dihapus.`);
-    } catch (err) {
-      console.error("Gagal menghapus data:", err);
-      setNotice("Terjadi kesalahan saat menghapus data.");
+      setNotice(result.message ?? `"${removing.name}" berhasil dihapus.`);
+    } catch (error) {
+      console.error("Gagal menghapus data:", error);
+      setError("Terjadi kesalahan saat menghapus data.");
     } finally {
-      setDeleting(false);
+      setSaving(false);
     }
   };
 
@@ -287,13 +288,16 @@ function CrudManager({
         ))}
       </ul>
 
+      {error && !form && (
+        <p role="alert" className="text-sm text-danger">
+          {error}
+        </p>
+      )}
       {removing && (
         <ConfirmDialog
           title={`Hapus "${removing.name}"?`}
-          confirmText={deleting ? "Menghapus…" : "Hapus"}
-          onCancel={() => {
-            if (!deleting) setRemoving(null);
-          }}
+          confirmText={saving ? "Menghapus..." : "Hapus"}
+          onCancel={() => !saving && setRemoving(null)}
           onConfirm={handleDelete}
         >
           <p>Data yang sudah dihapus tidak bisa dikembalikan.</p>
