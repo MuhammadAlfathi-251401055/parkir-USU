@@ -3,7 +3,7 @@ import { useAuth } from "../../context/AuthContext";
 
 const empty = { current: "", next: "", confirm: "" };
 
-// Akun petugas: hanya password yang bisa diganti
+// Akun petugas
 function OfficerAccount() {
   const { user, changePassword } = useAuth();
   const [form, setForm] = useState(empty);
@@ -89,14 +89,14 @@ function OfficerAccount() {
         <dl className="space-y-2 text-sm">
           <div className="flex justify-between gap-3">
             <dt className="text-muted">Nama</dt>
-            <dd className="min-w-0 wrap-break-words text-right font-medium text-ink">
+            <dd className="min-w-0 wrap-break-word text-right font-medium text-ink">
               {user?.name}
             </dd>
           </div>
 
           <div className="flex justify-between gap-3">
             <dt className="text-muted">Username</dt>
-            <dd className="min-w-0 wrap-break-words text-right font-medium text-ink">
+            <dd className="min-w-0 wrap-break-word text-right font-medium text-ink">
               {user?.username}
             </dd>
           </div>

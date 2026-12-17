@@ -1,10 +1,4 @@
-/**
- * Uji integrasi arsitektur Supabase.
- * Jalankan: node scripts/uji-final.mjs
- *
- * Pengujian ini memeriksa struktur implementasi, bukan koneksi
- * atau operasi langsung ke database Supabase.
- */
+// Uji integrasi arsitektur Supabase
 
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";

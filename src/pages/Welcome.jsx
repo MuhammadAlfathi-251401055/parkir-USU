@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import SessionStatus from "../components/SessionStatus";
 
 function Welcome() {
   return (
@@ -13,6 +14,9 @@ function Welcome() {
               Informasi lokasi parkir selama kegiatan wisuda Universitas Sumatera
               Utara.
             </p>
+            <div className="mt-4 flex min-h-8 justify-center">
+              <SessionStatus />
+            </div>
           </section>
 
           {/* Pilihan pengguna */}

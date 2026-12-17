@@ -3,7 +3,7 @@ import ConfirmDialog from "./ConfirmDialog";
 import ErrorBoundary from "./ErrorBoundary";
 import PhotoInput from "./PhotoInput";
 
-// Peta diunduh saat dibutuhkan
+// Peta
 const LocationPicker = lazy(() => import("./LocationPicker"));
 
 const rowButton = "min-h-11 rounded-lg px-3";
@@ -188,7 +188,7 @@ function CrudManager({
           onSubmit={handleSubmit}
           className="card space-y-4"
         >
-          <h2 className="text-lg font-bold wrap-break-words text-ink">
+          <h2 className="text-lg font-bold wrap-break-word text-ink">
             {editing ? `Ubah ${editing.name}` : `Tambah ${title.toLowerCase()}`}
           </h2>
 
@@ -247,7 +247,7 @@ function CrudManager({
             key={item.id}
             className="flex items-center justify-between gap-3 p-4"
           >
-            <div className="min-w-0 wrap-break-words">
+            <div className="min-w-0 wrap-break-word">
               <p className="text-sm font-semibold text-ink">
                 {item.name}
                 {mark(item) && (

@@ -108,3 +108,29 @@
     @apply mt-1 block min-h-11 w-full rounded-lg border border-edge bg-white px-3 py-2.5 text-sm text-ink focus-visible:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line disabled:bg-gray-200 disabled:text-ink;
   }
 }
+
+/* Indikator sesi wisuda */
+@keyframes redup {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.2;
+  }
+}
+
+.dot-aktif {
+  animation: redup 3s ease-in-out infinite;
+}
+
+.dot-usai {
+  animation: redup 27s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dot-aktif,
+  .dot-usai {
+    animation: none;
+  }
+}

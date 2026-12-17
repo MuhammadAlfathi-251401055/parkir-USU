@@ -2,16 +2,17 @@ import { Link, useParams } from "react-router-dom";
 import ConsentPrompt from "../../components/ConsentPrompt";
 import { useConsentStatus } from "../../hooks/useConsent";
 import BackLink from "../../components/BackLink";
+import LocationControl from "../../components/LocationControl";
+import PageHeader from "../../components/PageHeader";
 import { useParking } from "../../context/ParkingContext";
 import VehicleStatus from "../../components/VehicleStatus";
 import Distance from "../../components/Distance";
 import UpdateInfo from "../../components/UpdateInfo";
 import { embedUrl, isValidPoint, mapsUrl } from "../../utils/geo";
-import { statusLabel } from "../../utils/status";
 
 function ParkingDetail() {
   const { id } = useParams();
-  const { parkingList, history } = useParking();
+  const { parkingList } = useParking();
   const mapsStatus = useConsentStatus("maps");
 
   const parking = parkingList.find((item) => item.id === Number(id));
@@ -35,16 +36,6 @@ function ParkingDetail() {
     );
   }
 
-  // Perubahan status terakhir
-  const latest = history.find(
-    (entry) => entry.parkingId === parking.id && entry.next,
-  );
-  const changes = latest
-    ? [
-        ["Mobil", "carStatus"],
-        ["Motor", "motorcycleStatus"],
-      ].filter(([, key]) => latest.prev[key] !== latest.next[key])
-    : [];
   const located = isValidPoint(parking);
 
   return (
@@ -53,13 +44,7 @@ function ParkingDetail() {
       <BackLink to="/parking">Kembali ke Daftar Lokasi</BackLink>
 
       {/* Informasi lokasi */}
-      <section>
-        <h1 className="text-2xl font-bold text-brand">{parking.name}</h1>
-
-        <p className="mt-2 text-sm text-muted">
-          Informasi kondisi parkir dan akses menuju lokasi.
-        </p>
-      </section>
+      <PageHeader title={parking.name} />
 
       {/* Status kendaraan */}
       <section className="card">
@@ -72,30 +57,18 @@ function ParkingDetail() {
         <div className="mt-4">
           <VehicleStatus parking={parking} />
         </div>
-      </section>
-
-      {/* Informasi pembaruan */}
-      <section className="rounded-lg border border-mist-dark bg-white p-4">
-        <h2 className="font-semibold text-ink">Informasi Pembaruan</h2>
-
-        <div className="mt-3 space-y-2 text-sm text-ink">
+        <div className="mt-3">
           <UpdateInfo parking={parking} />
-          <p>Pembaruan oleh: {parking.officer || "Belum ada"}</p>
-          {changes.map(([label, key]) => (
-            <p key={key}>
-              {label}: {statusLabel(latest.prev[key])} →{" "}
-              {statusLabel(latest.next[key])}
-            </p>
-          ))}
         </div>
       </section>
 
       {/* Jarak dan arah */}
       <section className="card">
         <h2 className="font-semibold text-ink">Jarak dari posisi Anda</h2>
-        <p className="mt-2 text-sm text-muted">
+        <div className="mt-1 text-sm text-muted">
           <Distance parking={parking} />
-        </p>
+        </div>
+        <LocationControl inline />
         {located && (
           <a
             href={mapsUrl(parking)}
@@ -109,13 +82,15 @@ function ParkingDetail() {
       </section>
 
       {/* Petunjuk akses */}
-      <section className="card">
-        <h2 className="text-lg font-bold text-ink">Petunjuk Akses</h2>
+      {parking.notes && (
+        <section className="card">
+          <h2 className="text-lg font-bold text-ink">Petunjuk Akses</h2>
 
-        <p className="mt-3 text-sm leading-relaxed text-muted">
-          {parking.notes || "Belum tersedia petunjuk akses untuk lokasi ini."}
-        </p>
-      </section>
+          <p className="mt-3 text-sm leading-relaxed wrap-break-word text-muted">
+            {parking.notes}
+          </p>
+        </section>
+      )}
 
       {/* Pratinjau lokasi */}
       {located && mapsStatus !== "granted" && (

@@ -14,7 +14,7 @@ class ErrorBoundary extends Component {
     return (
       <div role="alert" className="card space-y-3">
         <p className="text-sm text-danger">
-          Bagian ini gagal ditampilkan. Data tersimpan tidak diubah.
+          Bagian ini gagal ditampilkan.
         </p>
         <button
           type="button"

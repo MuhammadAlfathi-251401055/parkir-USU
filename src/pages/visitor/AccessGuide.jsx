@@ -1,20 +1,23 @@
-import Distance from "../../components/Distance";
+import PageHeader from "../../components/PageHeader";
 import StatusList from "../../components/StatusList";
-import { Link } from "react-router-dom";
-import { useParking } from "../../context/ParkingContext";
 
+// Langkah penggunaan aplikasi
 const steps = [
   [
     "Buka Halaman Beranda",
     "Lihat ringkasan kondisi parkir dan informasi lokasi yang tersedia.",
   ],
   [
+    "Cek Parkir Terdekat",
+    "Buka halaman Terdekat lalu pilih motor atau mobil. Lokasi yang bisa dipakai diurutkan dari jarak garis lurus ke Auditorium USU, bukan dari posisi Anda. Cek juga waktu pembaruannya.",
+  ],
+  [
     "Pilih Lokasi Parkir",
-    "Buka halaman Lokasi untuk melihat pilihan tempat parkir beserta status mobil dan motor.",
+    "Buka halaman Lokasi untuk melihat pilihan tempat parkir beserta status mobil dan motor. Tekan Aktifkan lokasi bila ingin melihat jarak dari posisi Anda.",
   ],
   [
     "Periksa Status Kendaraan",
-    "Perhatikan apakah area parkir tersedia, hampir penuh, atau penuh sesuai jenis kendaraan.",
+    "Perhatikan status sesuai kendaraan Anda: Kosong, Tersedia, Hampir Penuh, Penuh, atau Ditutup.",
   ],
   [
     "Lihat Detail Lokasi",
@@ -23,13 +26,11 @@ const steps = [
 ];
 
 function AccessGuide() {
-  const { parkingList } = useParking();
-
   return (
     <div className="space-y-6">
       {/* Header */}
       <section>
-        <h1 className="text-2xl font-bold text-brand">Panduan Akses</h1>
+        <PageHeader title="Panduan Akses" />
 
         <p className="mt-2 text-sm text-muted">
           Cara menggunakan Parkir USU untuk menemukan lokasi parkir selama
@@ -58,35 +59,6 @@ function AccessGuide() {
         </h2>
 
         <StatusList />
-      </section>
-
-      {/* Daftar lokasi */}
-      <section className="card">
-        <h2 className="text-lg font-bold text-ink">Lokasi Parkir</h2>
-
-        <ul className="mt-2 divide-y divide-line">
-          {parkingList.map((parking) => (
-            <li key={parking.id}>
-              <Link
-                to={`/parking/${parking.id}`}
-                className="flex min-h-14 items-center justify-between gap-3 py-3 hover:text-brand"
-              >
-                <span className="min-w-0">
-                  <span className="block text-sm font-semibold text-ink">
-                    {parking.name}
-                  </span>
-                  <span className="mt-1 block text-xs text-muted">
-                    <Distance parking={parking} />
-                  </span>
-                </span>
-
-                <span className="shrink-0 text-sm font-semibold text-brand">
-                  Lihat detail
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
       </section>
     </div>
   );

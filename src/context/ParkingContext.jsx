@@ -113,7 +113,7 @@ async function insertHistory(records, actor) {
   return true;
 }
 
-// Upload foto ke Supabase Storage.
+// Unggah foto
 async function uploadParkingPhoto(parkingId, photo) {
   if (!photo) return null;
 
@@ -182,6 +182,9 @@ export function ParkingProvider({ children }) {
   const [parkingList, setParkingList] = useState([]);
   const [sessionStatus, setSessionStatus] = useState("active");
   const [history, setHistory] = useState([]);
+  const [sessionKnown, setSessionKnown] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const loadParkingData = useCallback(async () => {
     const [parkingResult, sessionResult, historyResult] =
@@ -204,6 +207,10 @@ export function ParkingProvider({ children }) {
           .limit(600),
       ]);
 
+    const failed = Boolean(parkingResult.error || sessionResult.error);
+    setLoadFailed(failed);
+    if (!failed) setLoaded(true);
+
     if (parkingResult.error) {
       console.error(
         "Gagal memuat lokasi parkir:",
@@ -219,6 +226,7 @@ export function ParkingProvider({ children }) {
         sessionResult.error.message,
       );
     } else {
+      setSessionKnown(Boolean(sessionResult.data?.value?.status));
       setSessionStatus(
         sessionResult.data?.value?.status === "ended"
           ? "ended"
@@ -245,6 +253,7 @@ export function ParkingProvider({ children }) {
       }
     });
 
+    // Sinkronisasi realtime
     const channel = supabase
       .channel("parking-data-realtime")
       .on(
@@ -262,11 +271,25 @@ export function ParkingProvider({ children }) {
         { event: "*", schema: "public", table: "app_settings" },
         loadParkingData,
       )
-      .subscribe();
+      .subscribe((status) => {
+        if (status === "SUBSCRIBED") loadParkingData();
+      });
+
+    // Muat ulang saat online atau tab dibuka lagi
+    const refresh = () => {
+      if (document.visibilityState === "visible") loadParkingData();
+    };
+    const offline = () => setLoadFailed(true);
+    document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("online", refresh);
+    window.addEventListener("offline", offline);
 
     return () => {
       active = false;
       supabase.removeChannel(channel);
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("online", refresh);
+      window.removeEventListener("offline", offline);
     };
   }, [loadParkingData]);
 
@@ -506,7 +529,7 @@ export function ParkingProvider({ children }) {
         status_note: "",
         photo: null,
         officer_name: user.name,
-        updated_at: new Date().toISOString(),
+        updated_at: null,
       })
       .not("id", "is", null);
 
@@ -694,9 +717,18 @@ export function ParkingProvider({ children }) {
     return { success: true };
   };
 
+  const reload = () => {
+    setLoadFailed(false);
+    return loadParkingData();
+  };
+
   return (
     <ParkingContext.Provider
       value={{
+        sessionKnown,
+        loaded,
+        loadFailed,
+        reload,
         parkingList,
         sessionStatus,
         history,

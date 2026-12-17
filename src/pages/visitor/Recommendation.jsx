@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import PageHeader from "../../components/PageHeader";
 import StatusBadge from "../../components/StatusBadge";
 import UpdateInfo from "../../components/UpdateInfo";
 import { useParking } from "../../context/ParkingContext";
@@ -24,7 +25,7 @@ function Recommendation() {
   return (
     <div className="space-y-6">
       <section>
-        <h1 className="text-2xl font-bold text-brand">Parkir Terdekat</h1>
+        <PageHeader title="Parkir Terdekat" />
         <p className="mt-2 text-sm text-muted">
           Diurutkan dari jarak garis lurus ke {GRADUATION_VENUE.name}, tempat wisuda.
           Jarak lewat jalan bisa lebih jauh.
@@ -53,7 +54,7 @@ function Recommendation() {
         {results.map(({ parking, status, meters }, index) => (
           <li key={parking.id} className="card space-y-3">
             <div className="flex items-start justify-between gap-3">
-              <h2 className="min-w-0 font-bold wrap-break-words text-ink">
+              <h2 className="min-w-0 font-bold wrap-break-word text-ink">
                 {index + 1}. {parking.name}
               </h2>
               <p className="shrink-0 font-semibold text-brand">
@@ -63,10 +64,10 @@ function Recommendation() {
             <StatusBadge status={status} />
             <UpdateInfo parking={parking} />
             {parking[count] !== undefined && parking[count] !== "" && (
-              <p className="text-sm text-muted">± {parking[count]} kendaraan</p>
+              <p className="text-sm text-muted">± {parking[count]} kendaraan terparkir</p>
             )}
             {(parking.statusNote || parking.notes) && (
-              <p className="text-sm wrap-break-words text-muted">
+              <p className="text-sm wrap-break-word text-muted">
                 {parking.statusNote || parking.notes}
               </p>
             )}
@@ -80,7 +81,7 @@ function Recommendation() {
                 rel="noopener noreferrer"
                 className="btn btn-primary"
               >
-                Google Maps
+                Arahkan via Google Maps
               </a>
             </div>
           </li>
@@ -92,7 +93,7 @@ function Recommendation() {
           <h2 className="font-bold text-ink">Tidak direkomendasikan</h2>
           <ul className="mt-2 divide-y divide-line">
             {excluded.map(({ parking, why }) => (
-              <li key={parking.id} className="py-3 text-sm wrap-break-words">
+              <li key={parking.id} className="py-3 text-sm wrap-break-word">
                 <Link
                   to={`/parking/${parking.id}`}
                   className="inline-flex min-h-11 items-center font-semibold text-brand"

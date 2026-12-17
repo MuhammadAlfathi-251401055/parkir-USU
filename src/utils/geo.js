@@ -1,4 +1,4 @@
-// Koordinat harus angka dalam rentang yang sah
+// Validasi koordinat
 export const isValidPoint = (point) =>
   Number.isFinite(point?.lat) &&
   Number.isFinite(point?.lng) &&

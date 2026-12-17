@@ -1,7 +1,7 @@
 import { remove, update, useStored } from "../utils/store";
 
 const KEY = "parking_consent";
-export const PRIVACY_VERSION = "2026-12-14";
+export const PRIVACY_VERSION = "2026-12-17";
 const STATUSES = ["granted", "denied", "withdrawn"];
 
 // Pemrosesan opsional
@@ -49,7 +49,7 @@ export const statusOf = (consent, id) =>
 export const useConsent = () => useStored(KEY, parseConsent);
 export const useConsentStatus = (id) => statusOf(useConsent(), id);
 
-// choices: { maps: "granted" | "denied" }
+// Simpan pilihan persetujuan
 export function saveConsent(choices) {
   const now = new Date().toISOString();
   return update(KEY, parseConsent, (current) => {
@@ -72,4 +72,5 @@ export function saveConsent(choices) {
   });
 }
 
-export const clearConsent = () => remove(KEY);
+// Hapus pilihan persetujuan
+export const clearConsent = () => remove(KEY) && remove(`${KEY}__rusak`);

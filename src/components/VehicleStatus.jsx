@@ -9,7 +9,7 @@ function VehicleStatus({ parking }) {
 
   return (
     <div className="space-y-2">
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2">
         {vehicles.map(([label, status, count]) => (
           <div key={label} className="rounded-lg bg-gray-50 p-3">
             <p className="text-sm font-semibold text-ink">{label}</p>
@@ -20,7 +20,7 @@ function VehicleStatus({ parking }) {
             </p>
             <StatusBadge status={status} />
             {count !== undefined && count !== "" && (
-              <p className="mt-2 text-sm text-muted">± {count} kendaraan</p>
+              <p className="mt-2 text-sm text-muted">± {count} kendaraan terparkir</p>
             )}
           </div>
         ))}

@@ -37,7 +37,7 @@ function LocationCard({ parking }) {
 
         <div className="flex justify-between gap-3 text-xs">
           <span className="text-muted">Pembaruan oleh</span>
-          <span className="min-w-0 wrap-break-words text-right font-medium text-ink">
+          <span className="min-w-0 wrap-break-word text-right font-medium text-ink">
             {parking.officer || "Belum ada petugas"}
           </span>
         </div>
@@ -104,6 +104,7 @@ function AdminDashboard() {
   } = useParking();
 
   const [confirmation, setConfirmation] = useState(null);
+  const [error, setError] = useState("");
 
   // Ringkasan kondisi parkir
   const totalLocations = parkingList.length;
@@ -144,24 +145,23 @@ function AdminDashboard() {
   const handleResetParking = () => {
     setConfirmation({
       title: "Reset Status Parkir?",
-      message: "Semua lokasi akan diubah menjadi Kosong untuk mobil dan motor.",
+      message: "Semua lokasi menjadi Kosong dan Belum diperbarui. Jumlah kendaraan, catatan, dan foto lokasi dihapus.",
       confirmText: "Ya, Reset Status",
       action: "reset",
     });
   };
 
-  const handleConfirmAction = () => {
+  const handleConfirmAction = async () => {
     if (!confirmation) return;
 
-    if (confirmation.action === "end") {
-      endGraduationSession();
-    } else if (confirmation.action === "start") {
-      startGraduationSession();
-    } else if (confirmation.action === "reset") {
-      resetParkingData();
-    }
-
+    const actions = {
+      end: endGraduationSession,
+      start: startGraduationSession,
+      reset: resetParkingData,
+    };
     setConfirmation(null);
+    const result = await actions[confirmation.action]();
+    setError(result.success ? "" : result.message);
   };
 
   return (
@@ -282,6 +282,11 @@ function AdminDashboard() {
           untuk mengosongkan semua lokasi, kemudian mulai kembali sesi jika
           diperlukan.
         </p>
+        {error && (
+          <p role="alert" className="mt-3 text-sm font-medium text-danger">
+            {error}
+          </p>
+        )}
       </section>
 
       {/* Modal Konfirmasi */}

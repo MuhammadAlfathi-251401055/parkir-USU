@@ -3,7 +3,7 @@ import ConfirmDialog from "../../components/ConfirmDialog";
 import { useNotifications } from "../../context/NotificationContext";
 import { formatDateTime } from "../../utils/time";
 
-// Notifikasi tersimpan sampai dihapus petugas
+// Notifikasi petugas
 function OfficerNotifications() {
   const { items, remove, clear } = useNotifications();
   const [confirming, setConfirming] = useState(false);
@@ -75,7 +75,7 @@ function OfficerNotifications() {
             key={item.id}
             className="flex items-start justify-between gap-3 p-4"
           >
-            <div className="min-w-0 space-y-1 wrap-break-words">
+            <div className="min-w-0 space-y-1 wrap-break-word">
               <p className="text-sm font-semibold text-ink">{item.title}</p>
               <p className="text-sm text-muted">{item.body}</p>
               <p className="text-xs text-muted">

@@ -146,7 +146,6 @@ Deno.serve(async (req) => {
       }, 404);
     }
 
-    // Profil otomatis terhapus melalui ON DELETE CASCADE.
     const { error: deleteError } =
       await adminClient.auth.admin.deleteUser(id);
 

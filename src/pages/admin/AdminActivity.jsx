@@ -15,7 +15,7 @@ const roleLabel = (by) =>
 const chip = (selected) =>
   `btn ${selected ? "btn-primary" : "btn-neutral"}`;
 
-// Log aktivitas dari database Supabase
+// Log aktivitas
 function AdminActivity() {
   const entries = useActivity();
   const [category, setCategory] = useState("all");
@@ -120,7 +120,7 @@ function AdminActivity() {
         {shown.map((entry) => (
           <li
             key={entry.id}
-            className="space-y-1 p-4 text-sm wrap-break-words"
+            className="space-y-1 p-4 text-sm wrap-break-word"
           >
             <p className="font-semibold text-ink">
               {ACTION_LABELS[entry.action] ?? entry.action}

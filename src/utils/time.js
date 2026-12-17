@@ -35,7 +35,7 @@ export function formatDateTime(value) {
   return `${day}, pukul ${time} WIB`;
 }
 
-// Usia data: fresh, aging, old, atau unknown
+// Usia data
 export function freshness(value, now) {
   const at = toTime(value);
   if (Number.isNaN(at)) return "unknown";
@@ -45,7 +45,7 @@ export function freshness(value, now) {
   return minutes <= FRESHNESS_MINUTES.stale ? "aging" : "old";
 }
 
-// "Baru diperbarui", "1 menit lalu", "3 jam lalu", dst.
+// Teks usia data
 export function ageText(value, now) {
   const at = toTime(value);
   if (Number.isNaN(at)) return "Usia data tidak diketahui";

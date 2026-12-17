@@ -1,29 +1,26 @@
 import { useNavigate } from "react-router-dom";
 import { useParking } from "../../context/ParkingContext";
 import ParkingCard from "../../components/ParkingCard";
+import LocationControl from "../../components/LocationControl";
+import PageHeader from "../../components/PageHeader";
+import { USABLE } from "../../utils/status";
 
 function Home() {
   const { parkingList } = useParking();
   const navigate = useNavigate();
 
-  const availableCar = parkingList.filter((parking) =>
-    ["empty", "available"].includes(parking.carStatus),
+  const usableCar = parkingList.filter((parking) =>
+    USABLE.includes(parking.carStatus),
   ).length;
 
-  const availableMotorcycle = parkingList.filter((parking) =>
-    ["empty", "available"].includes(parking.motorcycleStatus),
+  const usableMotorcycle = parkingList.filter((parking) =>
+    USABLE.includes(parking.motorcycleStatus),
   ).length;
 
   return (
     <div className="space-y-6">
       {/* Header */}
-      <section>
-        <h1 className="text-2xl font-bold text-brand">Selamat Datang</h1>
-
-        <p className="mt-2 text-sm text-muted">
-          Temukan informasi lokasi dan kondisi parkir di sekitar Auditorium USU.
-        </p>
-      </section>
+      <PageHeader title="Selamat Datang" />
 
       {/* Ringkasan */}
       <section>
@@ -33,17 +30,17 @@ function Home() {
 
         <div className="grid grid-cols-2 gap-3">
           <div className="rounded-lg border border-line bg-sand p-4">
-            <p className="text-sm font-medium text-ink">Mobil Tersedia</p>
-            <p className="mt-2 text-3xl font-bold text-brand-dark">{availableCar}</p>
+            <p className="text-sm font-medium text-ink">Mobil Bisa Dipakai</p>
+            <p className="mt-2 text-3xl font-bold text-brand-dark">{usableCar}</p>
             <p className="mt-1 text-sm text-ink">
               Dari {parkingList.length} lokasi
             </p>
           </div>
 
           <div className="rounded-lg border border-line bg-sand p-4">
-            <p className="text-sm font-medium text-ink">Motor Tersedia</p>
+            <p className="text-sm font-medium text-ink">Motor Bisa Dipakai</p>
             <p className="mt-2 text-3xl font-bold text-brand-dark">
-              {availableMotorcycle}
+              {usableMotorcycle}
             </p>
             <p className="mt-1 text-sm text-ink">
               Dari {parkingList.length} lokasi
@@ -55,12 +52,7 @@ function Home() {
       {/* Lokasi parkir */}
       <section>
         <div className="mb-3 flex items-center justify-between gap-3">
-          <div>
-            <h2 className="text-lg font-bold text-ink">Lokasi Parkir</h2>
-            <p className="mt-1 text-sm text-muted">
-              Kondisi terbaru setiap lokasi.
-            </p>
-          </div>
+          <h2 className="text-lg font-bold text-ink">Lokasi Parkir</h2>
 
           <button
             type="button"
@@ -69,6 +61,10 @@ function Home() {
           >
             Lihat Semua
           </button>
+        </div>
+
+        <div className="mb-4">
+          <LocationControl />
         </div>
 
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">

@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 
 // Penyimpanan dan cache
 const cache = new Map();
-const blocked = new Set(); // gagal dicadangkan
+const blocked = new Set();
 const listeners = new Set();
 let problem = "";
 
@@ -81,22 +81,6 @@ export function remove(key) {
   return true;
 }
 
-// Bersihkan salinan cadangan data rusak
-export function scrubBackup(key, change) {
-  const name = `${key}__rusak`;
-  try {
-    const raw = localStorage.getItem(name);
-    const list = raw === null ? null : JSON.parse(raw);
-    if (!Array.isArray(list)) return;
-    const next = change(list);
-    if (JSON.stringify(next) === JSON.stringify(list)) return;
-    if (next.length) localStorage.setItem(name, JSON.stringify(next));
-    else localStorage.removeItem(name);
-  } catch {
-    reportProblem("Salinan cadangan data rusak tidak bisa dibersihkan.");
-  }
-}
-
 // Ubah dari data terbaru
 export function update(key, parse, change) {
   if (cache.has(key) && cache.get(key).raw !== rawOf(key)) cache.delete(key);
@@ -104,18 +88,6 @@ export function update(key, parse, change) {
   const next = change(current);
   return next === current || save(key, next);
 }
-
-// Parser JSON dengan nilai awal
-export const jsonList =
-  (fallback, isValid = (item) => Boolean(item) && typeof item === "object") =>
-  (raw, drop) => {
-    if (raw === null) return fallback();
-    const data = JSON.parse(raw);
-    if (!Array.isArray(data)) throw new Error("bukan daftar");
-    const valid = data.filter((item) => isValid(item));
-    if (valid.length !== data.length) drop?.();
-    return valid;
-  };
 
 export const useStored = (key, parse) => {
   const snapshot = () => load(key, parse);
@@ -127,7 +99,7 @@ export const useStorageProblem = () => {
   return useSyncExternalStore(subscribe, snapshot, snapshot);
 };
 
-// Sinkronisasi antar-tab: hanya kunci yang berubah
+// Sinkronisasi antar-tab
 if (typeof window !== "undefined") {
   window.addEventListener("storage", (event) => {
     if (event.key === null) cache.clear();

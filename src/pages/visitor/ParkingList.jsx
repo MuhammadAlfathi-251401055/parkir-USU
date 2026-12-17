@@ -1,6 +1,8 @@
 import { useNavigate } from "react-router-dom";
 import { useParking } from "../../context/ParkingContext";
 import ParkingCard from "../../components/ParkingCard";
+import LocationControl from "../../components/LocationControl";
+import PageHeader from "../../components/PageHeader";
 
 function ParkingList() {
   const { parkingList } = useParking();
@@ -9,13 +11,10 @@ function ParkingList() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <section>
-        <h1 className="text-2xl font-bold text-brand">Informasi Lokasi Parkir</h1>
+      <PageHeader title="Informasi Lokasi Parkir" />
 
-        <p className="mt-2 text-sm text-muted">
-          Pilih lokasi untuk melihat informasi parkir lebih lengkap.
-        </p>
-      </section>
+      {/* Izin lokasi */}
+      <LocationControl />
 
       {/* Daftar lokasi */}
       <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">

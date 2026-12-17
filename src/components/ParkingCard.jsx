@@ -7,17 +7,19 @@ function ParkingCard({ parking, onClick }) {
   return (
     <article className="card">
       {/* Foto lokasi */}
-      <div className="mb-4">
-        <ParkingPhoto parking={parking} />
-      </div>
+      {parking.photo && (
+        <div className="mb-4">
+          <ParkingPhoto parking={parking} />
+        </div>
+      )}
 
       {/* Informasi lokasi */}
       <div className="mb-4">
         <h3 className="text-base font-bold text-ink">{parking.name}</h3>
 
-        <p className="mt-2 text-sm text-muted">
+        <div className="mt-1 text-sm text-muted">
           <Distance parking={parking} />
-        </p>
+        </div>
       </div>
 
       {/* Status kendaraan */}
